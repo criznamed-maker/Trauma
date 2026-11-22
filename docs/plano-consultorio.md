@@ -50,7 +50,7 @@ Idiomas: inglês fluente → **atendimento em inglês** para estrangeiros que mo
 - [ ] **Plataforma de prontuário eletrônico com teleconsulta** que atenda à Res. CFM 2.314/2022 (telemedicina) e à LGPD. Opções do mercado: iClinic, Amplimed, Feegow, Ninsaúde, Doctoralia Pro, Memed (prescrição). Critérios: vídeo integrado, prontuário com certificação ou segurança equivalente ao NGS2 (SBIS), prescrição digital, agenda on-line e lembrete por WhatsApp.
 - [ ] **Domínio** `.med.br` (registro.br; exige CRM) e **e-mail profissional**.
 - [ ] **WhatsApp Business** em número separado, com mensagem automática e horário de atendimento.
-- [ ] **Perfil no Google (Google Business Profile)**: criar e configurar só depois do RQE, ou já agora com nome neutro e sem a especialidade.
+- [ ] **Perfil no Google (Google Business Profile)**: ⚠️ o Google não aceita negócios 100% on-line. Só crie se tiver um endereço com atendimento presencial (veja `plano-google-ads.md`).
 
 ### Abrir até o RQE (semanas 5 a 12)
 - [ ] **CNPJ**: sociedade unipessoal (SLU) com CNAE 8630-5/03 (atividade médica ambulatorial restrita a consultas). Discuta com o contador o **Simples Nacional com Fator R ≥ 28%** (pró-labore) contra o **Lucro Presumido**. Com faturamento inicial baixo, comece como **pessoa física com Carnê-Leão / Receita Saúde** e migre para PJ quando compensar (o contador faz a simulação).
@@ -85,7 +85,7 @@ Esse é o canal mais rápido e é 100% ético.
 - **Comunidades de skin picking e tricotilomania**: participe com conteúdo educativo (sem oferecer consulta de forma direta). Um material gratuito em PDF ("Guia: 7 estratégias de TCC para skin picking, baseadas em evidência") é uma ótima isca para a lista de espera.
 
 ### Canal 4: plataformas (ligar no RQE)
-- **Doctoralia** (perfil gratuito ou pago), **Google Business Profile** e a **Boa Consulta**. Ative no dia do RQE já com fotos, texto e horários prontos.
+- **Doctoralia** (perfil gratuito ou pago) e **Boa Consulta** (e Google Business Profile apenas se houver atendimento presencial). Ative no dia do RQE já com fotos, texto e horários prontos.
 - Avaliações: com o tempo, peça a pacientes satisfeitos que avaliem na plataforma. Nunca ofereça benefício em troca.
 
 ### Metas por fase
