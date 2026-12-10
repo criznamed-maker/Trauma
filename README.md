@@ -10,6 +10,7 @@ Kit para montar o consultório de psiquiatria on-line e chegar ao RQE (previsto 
 | [`docs/plano-google-ads.md`](docs/plano-google-ads.md) | Plano de Google Ads (antes e depois do RQE), presença do seu nome na busca e estratégia de conteúdo |
 | [`docs/plano-google-ads-90-dias.md`](docs/plano-google-ads-90-dias.md) + [`modelo-google-ads-90-dias.xlsx`](docs/modelo-google-ads-90-dias.xlsx) | Plano de 90 dias para 60 primeiras consultas pelo Google Ads: cidade, cenários, CAC, cronograma, anúncios, página de agendamento e mensuração |
 | [`docs/plano-carreira-psiquiatria.md`](docs/plano-carreira-psiquiatria.md) + [`modelo-carreira-psiquiatria.xlsx`](docs/modelo-carreira-psiquiatria.xlsx) | Planejamento de carreira em 24 meses: mercado, carteira de pacientes, preço, duração das consultas, marketing, engenharia reversa, nicho, finanças PF × PJ, capital de giro, ética e painel de indicadores |
+| [`docs/cronograma-cenarios.md`](docs/cronograma-cenarios.md) + [`cronograma-cenarios.xlsx`](docs/cronograma-cenarios.xlsx) | Cronograma dez/2026 → dez/2027 (residência, RQE, crescimento) com 3 cenários, modelos de preço, gatilhos de decisão e mensagens prontas |
 | [`site/`](site/) | Site estático: página inicial, lista de espera, 4 artigos educativos (`site/conteudos/`), política de privacidade, banner de cookies e conversão do Google Ads |
 
 ## Publicar o site
