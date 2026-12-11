@@ -1,0 +1,312 @@
+<title>Central de atendimento</title>
+<meta name="claude:search" content="Central de atendimento de um consultório médico online: cole a mensagem de um paciente e receba uma resposta pronta no tom de uma secretária, com alerta de urgência. Inclui biblioteca de respostas-modelo por cenário, com busca e botão de copiar. Parece um painel de WhatsApp Business com roteiro de atendimento.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a front-desk tool used many times a day
+   IDEA the clinic's WhatsApp desk: incoming message on one side, the reply bubble ready to send
+   PICTURE the live reply bubble, large, with the urgency banner above it
+   COLOUR white ground, deep green ink and fields, WhatsApp-like pale green bubble, red for urgency
+   TYPE Figtree 800 for headings + Figtree text
+   LAYOUT laptop: composer left, reply right, rules strip under; library below. phone: title, composer, reply, library */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1714);--ink:light-dark(#14201b,#e6efe9);--soft:light-dark(#4a5a52,#a9bbb1);--line:light-dark(#d9e2dc,#2a3a33);--panel:light-dark(#f3f7f4,#16221d);--green:light-dark(#1f3d33,#7fc4a6);--greenf:light-dark(#1f3d33,#1d3a30);--bub:light-dark(#dcf3e4,#1e3b2f);--red:light-dark(#b3261e,#ff8a80);--redbg:light-dark(#fde8e6,#3a1714);--amber:light-dark(#8a5a00,#f2c46d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--greenf);color:#f3f7f4;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 28px);padding-bottom:24px}
+.top h1{font-weight:800;font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px}
+.top p{margin:0;color:#c9dcd2;max-width:70ch}
+.head{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between}
+.phase{display:flex;gap:4px;background:rgba(255,255,255,.12);padding:4px;border-radius:999px}
+.phase button{border:0;background:transparent;color:#e6efe9;font:600 14px Figtree,sans-serif;padding:8px 14px;border-radius:999px;cursor:pointer;min-height:36px}
+.phase button[aria-pressed=true]{background:#f3f7f4;color:#1f3d33}
+.desk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;margin-top:4px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+h2{font-size:22px;font-weight:800;letter-spacing:-.01em;margin:0 0 12px}
+label{font-weight:600;font-size:15px;display:block;margin-bottom:6px}
+textarea{width:100%;min-height:170px;font:16px/1.5 Figtree,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;resize:vertical}
+textarea:focus,input:focus{outline:2px solid var(--green);outline-offset:1px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.btn{font:600 15px Figtree,sans-serif;border-radius:10px;padding:10px 18px;min-height:44px;cursor:pointer;border:1px solid var(--green);background:var(--green);color:var(--bg)}
+.btn.ghost{background:transparent;color:var(--green)}
+.btn:disabled{opacity:.5;cursor:default}
+.hint{font-size:13px;color:var(--soft);margin:10px 0 0}
+.examples{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.examples button{font:13px Figtree,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 10px;cursor:pointer;min-height:32px}
+.chat{background:light-dark(#efeae2,#0b1410);border-radius:14px;padding:18px;min-height:460px;display:flex;flex-direction:column;gap:12px;border:1px solid var(--line)}
+.msg{max-width:88%;padding:10px 14px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px}
+.in{background:var(--bg);align-self:flex-start;border-top-left-radius:2px}
+.out{background:var(--bub);align-self:flex-end;border-top-right-radius:2px}
+.who{display:block;font-size:12px;font-weight:600;color:var(--soft);margin-bottom:2px}
+.empty{color:var(--soft);margin:auto;text-align:center;max-width:34ch}
+.alert{background:var(--redbg);color:var(--red);border:1px solid var(--red);border-radius:10px;padding:12px 14px;font-weight:600}
+.alert p{margin:4px 0 0;font-weight:400;color:var(--ink)}
+.note{font-size:14px;color:var(--amber);background:light-dark(#fff6e0,#2a2210);border-radius:8px;padding:8px 12px}
+.meta{font-size:13px;color:var(--soft)}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:10px;margin:0;padding:0;list-style:none}
+.rules li{border-left:3px solid var(--green);padding:4px 0 4px 12px;font-size:15px}
+.rules b{display:block}
+.lib-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.search{font:16px Figtree,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:min(320px,100%)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.chips button{font:600 14px Figtree,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:7px 12px;cursor:pointer;min-height:36px}
+.chips button[aria-pressed=true]{background:var(--green);color:var(--bg);border-color:var(--green)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+.sc{border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+.sc.urg{border-color:var(--red)}
+.sc h3{font-size:16px;margin:0;font-weight:800}
+.sc .g{font-size:12px;font-weight:600;color:var(--soft)}
+.sc.urg .g{color:var(--red)}
+.sc p{margin:0;white-space:pre-wrap;font-size:15px}
+.sc .tip{font-size:13px;color:var(--soft)}
+.sc .btn{align-self:flex-start;padding:6px 12px;min-height:36px;font-size:14px}
+details{margin-top:14px}
+summary{cursor:pointer;font-weight:600}
+.cfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:10px;margin-top:10px}
+.cfg input{width:100%;font:16px Figtree,sans-serif;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+@media(max-width:820px){.desk{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.out{animation:pop .25s ease-out}@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}}
+</style>
+
+<header class="band top">
+<div class="wrap head">
+<div>
+<h1>Central de atendimento</h1>
+<p>Cole a mensagem do paciente e receba a resposta da secretária do Dr. Murilo, seguindo o manual do consultório.</p>
+</div>
+<div class="phase" role="group" aria-label="Fase do consultório">
+<button id="ph-pre" aria-pressed="true">Antes do RQE</button>
+<button id="ph-pos" aria-pressed="false">Depois do RQE</button>
+</div>
+</div>
+</header>
+
+<main>
+<section class="band">
+<div class="wrap desk">
+<div class="card">
+<h2>Mensagem recebida</h2>
+<form id="f">
+<label for="m">O que o paciente escreveu</label>
+<textarea id="m" placeholder="Ex.: oi, quanto custa a consulta? vcs aceitam unimed?"></textarea>
+<div class="examples" id="ex" aria-label="Exemplos"></div>
+<div class="row">
+<button class="btn" id="go" type="submit">Responder como secretária</button>
+<button class="btn ghost" id="stop" type="button" hidden>Parar</button>
+<button class="btn ghost" id="clr" type="button">Limpar</button>
+</div>
+</form>
+<p class="hint">Não cole nome completo, CPF ou detalhes que identifiquem o paciente. A mensagem é enviada ao Claude na sua conta para gerar a resposta. Sempre revise antes de enviar.</p>
+<details>
+<summary>Dados do consultório (preenchem os modelos)</summary>
+<div class="cfg">
+<div><label for="c-sec">Nome da secretária</label><input id="c-sec" placeholder="Ana"></div>
+<div><label for="c-crm">CRM-RS</label><input id="c-crm" placeholder="00000"></div>
+<div><label for="c-rqe">RQE</label><input id="c-rqe" placeholder="após mar/2027"></div>
+<div><label for="c-pay">Link de pagamento / Pix</label><input id="c-pay" placeholder="chave Pix"></div>
+<div><label for="c-mail">E-mail</label><input id="c-mail" placeholder="contato@..."></div>
+</div>
+</details>
+</div>
+
+<div>
+<div class="chat" id="chat" aria-live="polite">
+<p class="empty" id="empty">A resposta aparece aqui, pronta para copiar. Mensagens com sinal de risco recebem o alerta de urgência primeiro.</p>
+</div>
+<div class="row">
+<button class="btn" id="copy" type="button" disabled>Copiar resposta</button>
+<button class="btn ghost" id="again" type="button" disabled>Gerar outra versão</button>
+<span class="meta" id="status"></span>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="wrap">
+<h2>Regras que nunca quebram</h2>
+<ul class="rules">
+<li><b>Urgência primeiro</b>Risco de suicídio ou emergência: 192, emergência ou CVV 188, e avisar o médico na hora.</li>
+<li><b>Secretária não faz medicina</b>Nada sobre sintomas, diagnóstico, remédios ou doses.</li>
+<li><b>Sigilo</b>Não confirmar a terceiros quem é paciente. Só dados de cadastro por mensagem.</li>
+<li><b>Sem promessas nem pressão</b>Sem "cura", sem falsa escassez, sem desconto para fechar.</li>
+<li><b>Receita só com consulta</b>Renovação, atestado e laudo dependem de avaliação.</li>
+<li><b>Residência fica no hospital</b>Paciente do ambulatório não é agendado no particular.</li>
+</ul>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="wrap">
+<div class="lib-head">
+<h2 style="margin:0">Respostas-modelo</h2>
+<input class="search" id="q" type="search" placeholder="Buscar: preço, receita, falta..." aria-label="Buscar cenário">
+</div>
+<div class="chips" id="chips"></div>
+<div class="grid" id="lib"></div>
+<p class="hint">Técnicas de Dale Carnegie aplicadas: usar o nome, interesse sincero, responder ao que foi dito, falar em termos do interesse do paciente, reconhecer a objeção antes de responder, oferecer duas opções, não discutir, admitir erros rápido. Para acolher, nunca para pressionar.</p>
+</div>
+</section>
+</main>
+
+<script>
+{
+const S = [
+{g:"Urgência",t:"Ideia de suicídio ou autolesão",u:1,r:"[nome], obrigada por me contar. O que você está sentindo é importante e você não precisa passar por isso sozinho(a). Se você está em perigo agora, ligue 192 (SAMU) ou vá à emergência mais próxima. Você também pode falar a qualquer hora com o CVV pelo 188 (gratuito) ou pelo chat em cvv.org.br. Tem alguém perto de você agora que possa ficar junto?",tip:"Avisar o Dr. Murilo imediatamente. Não encerrar a conversa."},
+{g:"Urgência",t:"Crise de ansiedade ou pânico",u:1,r:"[nome], estou aqui. Se a falta de ar ou a dor no peito estiverem fortes ou diferentes do habitual, procure a emergência ou ligue 192. Se for uma crise que você já conhece, tente respirar devagar: inspire contando até 4, segure 2, solte contando até 6. Vou avisar o Dr. Murilo agora. Você está em segurança neste momento?"},
+{g:"Urgência",t:"Reação forte ao remédio ou dose a mais",u:1,r:"[nome], obrigada por avisar. Se houver falta de ar, desmaio, convulsão, confusão ou se tomou mais remédio do que o prescrito, vá à emergência ou ligue 192 agora. Também há o CIATox (0800 722 6001). Vou avisar o Dr. Murilo imediatamente."},
+{g:"Urgência",t:"Familiar preocupado",u:1,r:"Entendo sua preocupação, [nome]. Se a pessoa estiver em risco agora, ligue 192 ou leve-a à emergência. O CVV (188) também orienta familiares. Por sigilo, não posso confirmar se alguém é paciente, mas posso levar seu recado ao Dr. Murilo. Quer deixar seu contato?"},
+{g:"Urgência",t:"Violência ou perigo",u:1,r:"[nome], obrigada por confiar isso a mim. Se você estiver em perigo agora, ligue 190. Em violência contra a mulher, o 180 orienta 24h. Vou avisar o Dr. Murilo agora para ele te orientar."},
+{g:"Agendamento",t:"Quero marcar uma consulta",r:"Oi, [nome]! Que bom que você escreveu 🙂 Sou a [secretaria], secretária do Dr. Murilo. Os atendimentos são por vídeo, então você pode fazer de casa. Para eu te mostrar os melhores horários: você prefere à noite ou aos sábados de manhã?"},
+{g:"Agendamento",t:"Quanto custa?",r:"Oi, [nome]! A primeira consulta dura cerca de 50 minutos e é [preco1]. Nela o Dr. Murilo conversa com calma sobre o que você está vivendo e monta um plano com você. Os retornos são mais curtos, de 20 a 30 minutos, [precoR]. Quer que eu veja um horário que encaixe na sua rotina?"},
+{g:"Agendamento",t:"Como funciona online?",r:"É bem simples, [nome]: no horário marcado você recebe um link de vídeo (funciona no celular ou no computador). Basta um lugar reservado e internet. A conversa é sigilosa, como no consultório. Se precisar de receita, ela é enviada digitalmente, com assinatura certificada. Quer marcar?"},
+{g:"Agendamento",t:"Contou o problema em detalhes",r:"[nome], obrigada por confiar e contar isso. Imagino que não esteja sendo fácil. Para cuidar bem do seu caso, o ideal é o Dr. Murilo conversar com você na consulta; por aqui eu cuido só da agenda, combinado? Tenho [dia] às [hora] ou [dia] às [hora]. Qual fica melhor?",tip:"Se houver qualquer sinal de risco no relato, use o modelo de urgência."},
+{g:"Agendamento",t:"Confirmar horário escolhido",r:"Perfeito, [nome]! Reservei [dia], [data], às [hora]. Para confirmar, preciso de: nome completo, data de nascimento, CPF (para o recibo), e-mail e cidade. O pagamento é antecipado por [pagamento]; assim que cair, te envio o link da consulta e um lembrete na véspera."},
+{g:"Agendamento",t:"Quer horário mais cedo",r:"Entendo que você queira resolver logo, [nome]. O primeiro horário livre é [data]. Posso te colocar na lista de espera: se abrir algo antes, te aviso na hora. Quer?"},
+{g:"Agendamento",t:"Agenda lotada",r:"[nome], neste momento a agenda está completa até [data]. Posso te colocar na lista de espera e te chamar assim que abrir vaga. Se for algo urgente, me diga, que te oriento sobre outros caminhos."},
+{g:"Agendamento",t:"Só mandou \"oi\"",r:"Oi! Aqui é a [secretaria], secretária do Dr. Murilo 🙂 Como posso te ajudar? Se for para marcar uma consulta, me conta se prefere horário à noite ou aos sábados."},
+{g:"Dúvidas",t:"Ele é psiquiatra?",r:"[psiq]"},
+{g:"Dúvidas",t:"Aceita plano / convênio?",r:"Os atendimentos são particulares, [nome], mas emitimos recibo para você pedir reembolso ao seu plano; muitos planos devolvem parte do valor. Vale consultar sua operadora sobre a cobertura. Quer que eu reserve um horário enquanto você verifica?"},
+{g:"Dúvidas",t:"Está caro / tem desconto?",r:"Entendo, [nome], é um investimento e faz sentido pensar com calma. A primeira consulta é mais longa justamente para entender bem o seu caso, e os retornos são mais curtos e mais em conta ([precoR]). Também dá para pedir reembolso ao plano com o recibo. Se neste momento não couber no orçamento, posso te indicar serviços gratuitos de saúde mental (CAPS e ambulatórios universitários). Quer?",tip:"Não oferecer desconto por pressão."},
+{g:"Dúvidas",t:"Atende criança / adolescente?",r:"Obrigada por perguntar, [nome]. O Dr. Murilo atende adultos (a partir de 18 anos). Para crianças e adolescentes, o ideal é um psiquiatra da infância e adolescência. Posso te sugerir como procurar um?"},
+{g:"Dúvidas",t:"Faz terapia?",r:"O Dr. Murilo faz a consulta médica (avaliação, diagnóstico e tratamento, inclusive com remédios quando necessário). Ele pode orientar sobre psicoterapia e, se fizer sentido, indicar psicólogos de confiança. Quer marcar a avaliação?"},
+{g:"Dúvidas",t:"Mora em outro estado",r:"Que bom seu interesse, [nome]! Neste momento o Dr. Murilo atende pacientes do Rio Grande do Sul, por causa de regras de receitas de alguns medicamentos entre estados. Posso te colocar na lista para avisar quando abrir para o seu estado?"},
+{g:"Dúvidas",t:"Atende em inglês ou espanhol?",r:"Yes! / ¡Sí! O Dr. Murilo atende em português, inglês e espanhol. Em qual idioma você prefere seguir?"},
+{g:"Dúvidas",t:"Ele é bom? Tem indicação?",r:"Entendo querer se sentir seguro(a), [nome]. Por sigilo, não compartilhamos informações de outros pacientes. Posso te contar como é a primeira consulta e a formação do Dr. Murilo (Medicina na UFRGS, pesquisa em ansiedade e skin picking). Se ao final da consulta você sentir que não é o melhor encaixe, tudo bem também."},
+{g:"Dúvidas",t:"Atende presencial?",r:"No momento, só por vídeo, [nome]; assim você não perde tempo com deslocamento. Se em algum caso for necessário um exame presencial, o Dr. Murilo orienta na consulta."},
+{g:"Receitas",t:"Renovar receita",r:"Claro, [nome]! A renovação depende de uma avaliação rápida do Dr. Murilo para ver se a dose ainda está adequada. Tenho retorno curto (20–25 min) em [dia] às [hora] ou [dia] às [hora]. Qual prefere? Se o remédio acaba antes disso, me avise a data que eu falo com ele."},
+{g:"Receitas",t:"Receita sem consulta",r:"Entendo, [nome], seria mais prático mesmo. Mas por segurança e pelas regras médicas, toda receita precisa de avaliação; assim o Dr. Murilo confere se está tudo bem com você. Consigo um retorno curto ainda esta semana: [opções]."},
+{g:"Receitas",t:"Atestado",r:"Posso pedir a declaração de comparecimento da sua consulta, [nome]. Atestados de afastamento dependem da avaliação do Dr. Murilo durante a consulta."},
+{g:"Receitas",t:"Laudo ou relatório",r:"Laudos e relatórios são feitos pelo Dr. Murilo após avaliação e podem exigir uma consulta específica, com valor à parte. Me conta para qual finalidade é, sem detalhes de saúde, que eu verifico com ele."},
+{g:"Receitas",t:"Farmácia não aceitou a receita",r:"Sinto muito pelo transtorno, [nome]. Pode me enviar uma foto da receita e o que a farmácia disse? Já passo ao Dr. Murilo para resolver o mais rápido possível."},
+{g:"Delicados",t:"Pergunta sobre remédio",r:"Ótima pergunta, [nome], e importante. Como envolve seu tratamento, vou levar ao Dr. Murilo para ele te responder com segurança. Não pare nem mude a dose por conta própria até ele te orientar, combinado?"},
+{g:"Delicados",t:"Pede diagnóstico",r:"Entendo a vontade de ter uma resposta, [nome]. O diagnóstico é feito na consulta, com calma, depois de ouvir toda a sua história; não dá para fazer por mensagem. Quer marcar a avaliação?"},
+{g:"Delicados",t:"Paciente do ambulatório da residência",r:"Obrigada pela confiança, [nome]. Quem está em acompanhamento no ambulatório do hospital continua o tratamento por lá, com a equipe do serviço; é a regra para garantir a continuidade do seu cuidado. Qualquer dúvida sobre o seu acompanhamento, fale com o ambulatório.",tip:"Não agendar, não oferecer valor, não passar outro contato."},
+{g:"Delicados",t:"Quer falar direto com o médico",r:"Entendo, [nome]. O Dr. Murilo responde mensagens de pacientes em acompanhamento pelo canal [canal] em [horário]. Me conta o assunto (sem detalhes de saúde, se preferir) que eu repasso a ele ainda hoje."},
+{g:"Delicados",t:"Reclamação",r:"[nome], obrigada por me contar com sinceridade; sinto muito que sua experiência não tenha sido boa. Quero entender direito: o que aconteceu? Vou levar ao Dr. Murilo e te dou retorno até [prazo].",tip:"Se o erro foi nosso, admita logo: \"Você tem razão, falhamos em...\""},
+{g:"Delicados",t:"Mensagem agressiva",r:"[nome], percebo que você está muito chateado(a), e quero ajudar. Pode me contar o que aconteceu para eu resolver?",tip:"Sem rebater. Se houver ameaça, registrar e avisar o médico."},
+{g:"Delicados",t:"Elogio ou agradecimento",r:"Que alegria ler isso, [nome]! Vou mostrar ao Dr. Murilo, ele vai ficar muito feliz. Obrigada por compartilhar."},
+{g:"Delicados",t:"Terceiro pede informação",r:"Por sigilo, não confirmamos nem passamos informações sobre pacientes, [nome]. Se a pessoa quiser, ela mesma pode entrar em contato com a gente."},
+{g:"Agenda e pagamento",t:"Lembrete na véspera",r:"Oi, [nome]! Passando para lembrar da sua consulta amanhã, [dia], às [hora], por vídeo. O link: [link]. Se precisar remarcar, me avise até [hora] de hoje 🙂"},
+{g:"Agenda e pagamento",t:"Remarcar",r:"Sem problema, [nome]! Tenho [opção 1] ou [opção 2]. Qual fica melhor?"},
+{g:"Agenda e pagamento",t:"Faltou à consulta",r:"Oi, [nome], sentimos sua falta hoje. Está tudo bem com você? Quando quiser, remarcamos: tenho [opções]."},
+{g:"Agenda e pagamento",t:"Atrasou",r:"Oi, [nome]! O Dr. Murilo está te aguardando no link. Conseguimos atender no tempo que resta até [hora]; se preferir, remarcamos sem problema."},
+{g:"Agenda e pagamento",t:"Pagamento não caiu",r:"Oi, [nome]! Ainda não identifiquei o pagamento da consulta de [data]. Pode me enviar o comprovante quando puder? Se preferir, aqui está de novo: [pagamento]."},
+{g:"Agenda e pagamento",t:"Recibo para reembolso",r:"Claro, [nome]! Te envio o recibo em até [prazo] no e-mail que você cadastrou. Ele já vem com os dados que o plano pede (CRM, CPF, valor e data)."},
+{g:"Agenda e pagamento",t:"Aviso de reajuste",r:"Oi, [nome]! Tudo bem? A partir de [data], o retorno passa a R$ [valor]. Seu próximo retorno já marcado mantém o valor atual. Se isso dificultar a continuidade do seu tratamento, me avise para conversarmos sobre o intervalo das consultas."},
+{g:"Agenda e pagamento",t:"Nova tabela (fim da residência)",r:"Oi, [nome]! Em março o Dr. Murilo conclui a residência e passa a atender como psiquiatra. Para quem já está em acompanhamento com ele, os valores atuais ficam até 31/05/2027. A partir de junho, o retorno passa a R$ 250, valor diferenciado para quem começou com ele. Qualquer dúvida, é só me chamar."},
+{g:"Rotina",t:"Fora do horário (automática)",r:"Oi! Aqui é a [secretaria], do atendimento do Dr. Murilo. Nosso horário é seg–sex 8h–20h e sáb 8h–12h; respondo assim que voltar. Em caso de urgência, ligue 192 (SAMU) ou 188 (CVV, 24h), ou procure a emergência mais próxima."},
+{g:"Rotina",t:"Não voltou após a 1ª consulta",r:"Oi, [nome]! Passando para saber como você está. O Dr. Murilo tinha sugerido um retorno em [prazo]; se quiser marcar, tenho [opções]. Se preferir esperar, tudo bem também; estamos por aqui.",tip:"Uma mensagem só. Não insistir."},
+{g:"Rotina",t:"Colega indicou paciente",r:"Oi, Dr(a). [nome]! Muito obrigada pela indicação. Assim que o(a) paciente entrar em contato, priorizamos o agendamento. Com autorização do(a) paciente, o Dr. Murilo te dá um retorno."},
+{g:"Rotina",t:"Imprensa, palestra, parceria",r:"Obrigada pelo convite, [nome]! Vou repassar ao Dr. Murilo. Pode me enviar os detalhes (tema, data, formato) por e-mail em [email]?"}
+];
+const EX = ["oi, quanto custa a consulta? aceita unimed?","preciso renovar minha receita de sertralina, pode mandar sem consulta?","ele é psiquiatra mesmo?","não aguento mais, queria sumir","moro em goiânia, ele atende?","faltei ontem, desculpa, dá pra remarcar?"];
+const RISK = /suic|me matar|matar|morrer|sumir|n[ãa]o aguento|acabar com|tirar minha vida|me cortar|me machucar|overdose|tomei (todos|tudo|muitos|v[áa]rios)|despedi|adeus/i;
+const $ = id => document.getElementById(id);
+const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let phase = store.get("fase") || "pre";
+const cfgIds = ["c-sec","c-crm","c-rqe","c-pay","c-mail"];
+cfgIds.forEach(id => { const v = store.get(id); if (v) $(id).value = v; $(id).addEventListener("input", () => { store.set(id, $(id).value); renderLib(); }); });
+const cfg = () => ({sec:$("c-sec").value.trim()||"[NOME_SECRETARIA]",crm:$("c-crm").value.trim()||"[CRM]",rqe:$("c-rqe").value.trim()||"[RQE]",pay:$("c-pay").value.trim()||"[PIX/LINK_PAGAMENTO]",mail:$("c-mail").value.trim()||"[EMAIL]"});
+const psiq = () => phase==="pre"
+ ? `Ótima pergunta, [nome]. O Dr. Murilo é médico (CRM-RS ${cfg().crm}) e está concluindo a residência em Psiquiatria, com término em fevereiro de 2027. Ele atende saúde mental com foco em ansiedade, TOC, tricotilomania e skin picking. Quer que eu te conte como é a primeira consulta?`
+ : `Sim! O Dr. Murilo é psiquiatra (CRM-RS ${cfg().crm} · RQE ${cfg().rqe}). Ele atende adultos com foco em ansiedade, TOC, tricotilomania e skin picking. Quer marcar?`;
+const fill = s => { const c = cfg(); return s.replace("[psiq]", psiq()).replaceAll("[secretaria]", c.sec).replaceAll("[pagamento]", c.pay).replaceAll("[email]", c.mail).replaceAll("[preco1]", phase==="pre"?"R$ 280":"R$ 450").replaceAll("[precoR]", phase==="pre"?"R$ 180":"R$ 250 a R$ 350"); };
+
+function setPhase(p){ phase=p; store.set("fase",p); $("ph-pre").setAttribute("aria-pressed",p==="pre"); $("ph-pos").setAttribute("aria-pressed",p==="pos"); renderLib(); }
+$("ph-pre").onclick=()=>setPhase("pre"); $("ph-pos").onclick=()=>setPhase("pos");
+
+const groups = ["Todos",...new Set(S.map(s=>s.g))];
+let grp = "Todos";
+$("chips").innerHTML = groups.map(g=>`<button type="button" aria-pressed="${g===grp}">${g}</button>`).join("");
+$("chips").querySelectorAll("button").forEach(b=>b.onclick=()=>{grp=b.textContent;$("chips").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));renderLib();});
+$("q").addEventListener("input", renderLib);
+
+async function copyText(t, btn){ try{ await navigator.clipboard.writeText(t); const o=btn.textContent; btn.textContent="Copiado"; setTimeout(()=>btn.textContent=o,1400);}catch(e){ btn.textContent="Selecione e copie"; } }
+
+function renderLib(){
+ const q=$("q").value.trim().toLowerCase();
+ const list=S.filter(s=>(grp==="Todos"||s.g===grp)&&(!q||(s.t+" "+s.r+" "+s.g).toLowerCase().includes(q)));
+ const lib=$("lib"); lib.textContent="";
+ if(!list.length){ const p=document.createElement("p"); p.className="hint"; p.textContent="Nenhum cenário encontrado. Use o campo de mensagem acima para gerar uma resposta."; lib.append(p); return; }
+ for(const s of list){
+  const d=document.createElement("div"); d.className="sc"+(s.u?" urg":"");
+  const g=document.createElement("span"); g.className="g"; g.textContent=s.g;
+  const h=document.createElement("h3"); h.textContent=s.t;
+  const p=document.createElement("p"); const txt=fill(s.r); p.textContent=txt;
+  d.append(g,h,p);
+  if(s.tip){ const t=document.createElement("span"); t.className="tip"; t.textContent=s.tip; d.append(t); }
+  const b=document.createElement("button"); b.className="btn ghost"; b.type="button"; b.textContent="Copiar"; b.onclick=()=>copyText(txt,b); d.append(b);
+  lib.append(d);
+ }
+}
+renderLib(); setPhase(phase);
+
+$("ex").innerHTML = EX.map((e,i)=>`<button type="button" data-i="${i}"></button>`).join("");
+$("ex").querySelectorAll("button").forEach(b=>{ b.textContent=EX[+b.dataset.i]; b.onclick=()=>{ $("m").value=EX[+b.dataset.i]; $("m").focus(); }; });
+
+const rules = () => { const c=cfg(); return `Você é a secretária do consultório online do Dr. Murilo Gandon Brandão. Escreva a resposta que a secretária enviaria ao paciente pelo WhatsApp.
+
+Identidade do médico: ${phase==="pre" ? `médico (CRM-RS ${c.crm}), residente de Psiquiatria no último ano (conclusão em fev/2027). NUNCA diga "psiquiatra" ou "especialista" nesta fase.` : `psiquiatra (CRM-RS ${c.crm} · RQE ${c.rqe}).`} Formado em Medicina pela UFRGS, pesquisa em ansiedade e skin picking. Atende adultos (18+), por vídeo, somente pacientes do Rio Grande do Sul. Foco: ansiedade, TOC, tricotilomania, skin picking. Idiomas: português, inglês, espanhol.
+Nome da secretária: ${c.sec}. Pagamento: ${c.pay}. E-mail: ${c.mail}.
+Valores: ${phase==="pre" ? "1ª consulta (50 min) R$ 280; retorno (20–30 min) R$ 180; valores válidos até 28/02/2027." : "1ª consulta (50–60 min) R$ 450; retorno curto (20–25 min) R$ 250; retorno padrão (30 min) R$ 350; pacientes da fase residência mantêm R$ 280/180 até 31/05/2027 e depois retorno R$ 250."} Atendimento particular, com recibo para reembolso do plano. Horário: seg–sex 8h–20h, sáb 8h–12h. Política: horários à noite e sábado de manhã.
+
+Regras absolutas:
+1. Risco (suicídio, autolesão, "não aguento mais", querer sumir, plano, despedida, overdose, violência, emergência física): primeiro acolher e orientar 192 (SAMU), emergência mais próxima ou CVV 188 (24h, cvv.org.br); perguntar se há alguém por perto; dizer que vai avisar o Dr. Murilo agora. Marcar urgente=true.
+2. Nunca opinar sobre sintomas, diagnóstico, remédios, doses ou efeitos. Dizer que leva ao médico ou que é assunto da consulta; orientar a não mudar remédio por conta própria.
+3. Não pedir detalhes clínicos. Dados permitidos: nome, data de nascimento, CPF, e-mail, telefone, cidade.
+4. Não confirmar a terceiros quem é paciente.
+5. Sem promessas de resultado, sem pressão, sem falsa escassez, sem desconto para fechar. Se o preço não couber, oferecer reembolso do plano e indicar CAPS ou ambulatórios universitários.
+6. Receitas, atestados e laudos só com consulta.
+7. Paciente que é atendido no ambulatório do hospital da residência continua lá: não agendar no particular, não passar valor.
+8. Fora do RS: atende só o RS por enquanto; oferecer lista de espera.
+9. Criança/adolescente: atende só adultos; sugerir psiquiatra da infância e adolescência.
+
+Técnicas (Dale Carnegie): usar o nome da pessoa se ela disser; acolher em 1 frase; responder exatamente ao que foi perguntado; falar em termos do interesse do paciente; reconhecer sentimento ou objeção antes de responder; oferecer duas opções em vez de impor; não criticar nem discutir; admitir erro rápido; agradecer a confiança. Nunca usar as técnicas para pressionar alguém fragilizado.
+
+Formato da resposta: português do Brasil (ou o idioma do paciente), tom acolhedor e profissional, até 5 linhas de WhatsApp, no máximo um emoji. Estrutura: acolhimento → resposta direta → uma pergunta ou duas opções de próximo passo. Use [colchetes] para dados que a secretária precisa completar (horários, datas). Se não souber algo, diga que vai confirmar com o Dr. Murilo.
+
+Responda SOMENTE com um objeto JSON: {"urgente": boolean, "categoria": "texto curto", "resposta": "mensagem pronta para enviar", "nota_interna": "orientação curta para a secretária, ou string vazia"}`; };
+
+let ctl=null, last="", lastMsg="";
+function bubble(cls, who, text){ const d=document.createElement("div"); d.className="msg "+cls; const w=document.createElement("span"); w.className="who"; w.textContent=who; const t=document.createElement("span"); t.textContent=text; d.append(w,t); $("chat").append(d); return t; }
+function crisis(){ const a=document.createElement("div"); a.className="alert"; a.textContent="Possível situação de risco"; const p=document.createElement("p"); p.textContent="Responda primeiro com acolhimento e 192 / emergência / CVV 188, e avise o Dr. Murilo agora pelo canal de urgência."; a.append(p); $("chat").append(a); }
+let sampleFn=null;
+window.claude?.use?.("sample")?.then(s=>{ sampleFn=s; if(!s){ $("status").textContent="Geração automática indisponível nesta visualização. Use as respostas-modelo abaixo."; } }).catch(()=>{});
+
+async function run(msg){
+ if(!msg) return;
+ $("empty")?.remove(); $("chat").textContent="";
+ bubble("in","Paciente",msg);
+ if(RISK.test(msg)) crisis();
+ const out=bubble("out",cfg().sec==="[NOME_SECRETARIA]"?"Secretária":cfg().sec,"Escrevendo...");
+ $("copy").disabled=true; $("again").disabled=true; $("go").disabled=true; $("stop").hidden=false; $("status").textContent="";
+ if(!sampleFn){ out.textContent="A geração automática não está disponível aqui. Procure o cenário mais próximo nas respostas-modelo abaixo."; $("go").disabled=false; $("stop").hidden=true; return; }
+ ctl=new AbortController();
+ try{
+  const r = await sampleFn.json(rules()+"\n\nMensagem do paciente:\n\"\"\"\n"+msg.slice(0,3000)+"\n\"\"\"", {signal:ctl.signal, cache:false});
+  last = String(r?.resposta||"").trim();
+  out.textContent = last || "Não consegui gerar uma resposta. Tente reformular a mensagem.";
+  if(r?.urgente && !RISK.test(msg)) { const a=$("chat").querySelector(".alert"); if(!a) { $("chat").insertBefore((()=>{const x=document.createElement("div");x.className="alert";x.textContent="Marcado como urgente";const p=document.createElement("p");p.textContent="Avise o Dr. Murilo agora pelo canal de urgência.";x.append(p);return x;})(), out.parentElement); } }
+  if(r?.nota_interna){ const n=document.createElement("div"); n.className="note"; n.textContent="Nota interna: "+String(r.nota_interna); $("chat").append(n); }
+  if(r?.categoria){ $("status").textContent="Categoria: "+String(r.categoria); }
+  $("copy").disabled=!last; $("again").disabled=false;
+ }catch(e){
+  const code=e?.code;
+  if(code==="cancelled"){ out.textContent=e.text||"Interrompido."; }
+  else if(["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].includes(code)){ out.textContent="A geração automática não foi permitida nesta visualização. Use as respostas-modelo abaixo."; sampleFn=null; }
+  else if(code==="rate_limited"){ out.textContent="Muitas respostas em pouco tempo. Espere um pouco e tente de novo."; $("again").disabled=false; }
+  else if(code==="refused"){ out.textContent="O Claude não respondeu a esta mensagem. Use o modelo de urgência ou um cenário abaixo."; }
+  else { out.textContent="Não foi possível gerar agora. Tente de novo em instantes."; $("again").disabled=false; }
+ }finally{ $("go").disabled=false; $("stop").hidden=true; }
+}
+$("f").addEventListener("submit",e=>{e.preventDefault(); lastMsg=$("m").value.trim(); run(lastMsg);});
+$("stop").onclick=()=>ctl?.abort();
+$("again").onclick=()=>run(lastMsg);
+$("clr").onclick=()=>{ $("m").value=""; $("chat").textContent=""; const p=document.createElement("p"); p.className="empty"; p.id="empty"; p.textContent="A resposta aparece aqui, pronta para copiar. Mensagens com sinal de risco recebem o alerta de urgência primeiro."; $("chat").append(p); $("copy").disabled=true; $("again").disabled=true; $("status").textContent=""; };
+$("copy").onclick=()=>copyText(last,$("copy"));
+}
+</script>
