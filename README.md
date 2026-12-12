@@ -12,6 +12,7 @@ Kit para montar o consultório de psiquiatria on-line e chegar ao RQE (previsto 
 | [`docs/plano-carreira-psiquiatria.md`](docs/plano-carreira-psiquiatria.md) + [`modelo-carreira-psiquiatria.xlsx`](docs/modelo-carreira-psiquiatria.xlsx) | Planejamento de carreira em 24 meses: mercado, carteira de pacientes, preço, duração das consultas, marketing, engenharia reversa, nicho, finanças PF × PJ, capital de giro, ética e painel de indicadores |
 | [`docs/cronograma-cenarios.md`](docs/cronograma-cenarios.md) + [`cronograma-cenarios.xlsx`](docs/cronograma-cenarios.xlsx) | Cronograma dez/2026 → dez/2027 (residência, RQE, crescimento) com 3 cenários, modelos de preço, gatilhos de decisão e mensagens prontas |
 | [`docs/central-atendimento.md`](docs/central-atendimento.md) | Central de atendimento da secretária: regras, técnicas de Dale Carnegie, ~45 cenários com respostas-modelo (agendamento, preço, urgência, receitas, faltas, reclamações) e prompt para assistente virtual |
+| [`roteiro/COMO-MELHORAR.md`](roteiro/COMO-MELHORAR.md) | Roteiro versionado da secretária (`roteiro/roteiro.json`), casos de teste e `scripts/roteiro.py` (check/build/versao) que gera a página da central |
 | [`site/`](site/) | Site estático: página inicial, lista de espera, 4 artigos educativos (`site/conteudos/`), política de privacidade, banner de cookies e conversão do Google Ads |
 
 ## Publicar o site
