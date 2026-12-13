@@ -1,0 +1,370 @@
+<title>Agenda de atendimento</title>
+<meta name="claude:search" content="Protótipo de agenda de contatos para a secretária de um consultório online, com aparência de aplicativo de mensagens. Lista de contatos fictícios à esquerda, conversa no centro e ficha administrativa à direita. Sugere respostas a partir de um roteiro de modelos e pode gerar um rascunho com o Claude; o envio é apenas simulado.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool for a small clinic front desk
+   IDEA the secretary's messaging app, with a paper index card for each contact
+   PICTURE the live conversation itself, with the suggested reply docked above the composer
+   COLOUR warm paper ground, deep green ink and outgoing bubbles, one red for risk
+   TYPE Source Serif 4 for names and title + Public Sans for everything else
+   LAYOUT laptop: contacts | conversation | index card; 720px: contacts | conversation, card as drawer; phone: list then conversation */
+:root{color-scheme:light dark;--bg:light-dark(#efe9de,#0f1613);--panel:light-dark(#fbf8f2,#161f1b);--chatbg:light-dark(#f4efe6,#121a17);--ink:light-dark(#1b2a24,#e7e3d9);--mute:light-dark(#5d6b64,#a3aca7);--line:light-dark(#ddd5c6,#2b3832);--green:light-dark(#1f3d33,#8fc3ab);--greenbg:light-dark(#1f3d33,#24453a);--out:light-dark(#d9e8dd,#23423a);--in:light-dark(#ffffff,#1c2722);--red:light-dark(#b3261e,#ff8a80);--redbg:light-dark(#fbe7e4,#3a1b18);--amber:light-dark(#8a5a00,#f0c36a);--amberbg:light-dark(#fff3d6,#33280f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 "Public Sans",system-ui,sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 12px;min-height:40px}
+button:hover{border-color:var(--green)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+button.pri{background:var(--greenbg);color:#fff;border-color:var(--greenbg);font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+.app{height:100%;display:grid;grid-template-rows:auto 1fr;padding-top:env(safe-area-inset-top,0px)}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line);background:var(--panel)}
+.top h1{font:600 22px/1.1 "Source Serif 4",Georgia,serif;margin:0;letter-spacing:-.01em}
+.demo{font-size:13px;color:var(--amber);background:var(--amberbg);padding:4px 10px;border-radius:999px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-left:auto}
+.seg button{border:0;border-radius:0;min-height:36px;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--greenbg);color:#fff}
+.cols{display:grid;grid-template-columns:300px minmax(0,1fr) 330px;min-height:0}
+.list,.card{background:var(--panel);display:flex;flex-direction:column;min-height:0}
+.list{border-right:1px solid var(--line)}
+.card{border-left:1px solid var(--line);overflow:auto;padding:16px}
+.lhead{padding:12px;display:grid;gap:8px;border-bottom:1px solid var(--line)}
+.lhead input{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{min-height:32px;padding:4px 10px;font-size:13px;border-radius:999px}
+.chips button[aria-pressed=true]{background:var(--greenbg);color:#fff;border-color:var(--greenbg)}
+.contacts{overflow:auto;flex:1}
+.ct{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:4px 10px;padding:10px 12px;border:0;border-bottom:1px solid var(--line);border-radius:0;width:100%;text-align:left;background:none;min-height:64px}
+.ct[aria-current=true]{background:var(--chatbg)}
+.av{grid-row:span 2;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;font-size:15px}
+.ct b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ct .tm{font-size:12px;color:var(--mute);white-space:nowrap}
+.ct .pv{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{justify-self:end;min-width:20px;height:20px;border-radius:10px;background:var(--green);color:var(--panel);font-size:12px;font-weight:700;display:grid;place-items:center;padding:0 6px}
+.dot.u{background:var(--red);color:#fff}
+.lfoot{padding:10px 12px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap}
+.lfoot button{font-size:13px;min-height:34px}
+.chat{display:grid;grid-template-rows:auto 1fr auto;min-height:0;background:var(--chatbg)}
+.chead{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.chead h2{font:600 19px/1.15 "Source Serif 4",Georgia,serif;margin:0}
+.chead small{display:block;color:var(--mute);font-size:13px}
+.chead .sp{flex:1}
+#back,#cardbtn{display:none}
+.msgs{overflow:auto;padding:16px clamp(12px,3vw,40px);display:flex;flex-direction:column;gap:6px}
+.b{max-width:min(78%,520px);padding:8px 12px 6px;border-radius:12px;background:var(--in);box-shadow:0 1px 0 var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
+.b.out{align-self:flex-end;background:var(--out)}
+.b.risk{border:2px solid var(--red)}
+.b .t{display:block;text-align:right;font-size:11px;color:var(--mute);margin-top:2px}
+.day{align-self:center;font-size:12px;color:var(--mute);background:var(--panel);padding:2px 10px;border-radius:8px;margin:6px 0}
+.dock{background:var(--panel);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));display:grid;gap:10px}
+.sug{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--chatbg);display:grid;gap:6px}
+.sug.urg{border-color:var(--red);background:var(--redbg)}
+.sug .h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.sug .h strong{color:var(--ink);font-size:14px}
+.sug .alert{color:var(--red);font-weight:700;font-size:14px}
+.sug p{margin:0;white-space:pre-wrap}
+.sug .note{font-size:13px;color:var(--amber)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row .grow{flex:1}
+textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);resize:vertical;font-size:16px;min-height:76px}
+.warn{font-size:13px;color:var(--amber)}
+.who{font-size:13px;color:var(--mute)}
+.card h3{font:600 20px/1.15 "Source Serif 4",Georgia,serif;margin:0 0 2px}
+.card .sub{color:var(--mute);font-size:13px;margin:0 0 14px}
+.fl{display:grid;gap:4px;margin-bottom:12px;font-size:13px;color:var(--mute)}
+.fl input,.fl select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px;color:var(--ink)}
+.flag{border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+.flag.red{background:var(--redbg);color:var(--red)}
+.flag.amb{background:var(--amberbg);color:var(--amber)}
+.rule{font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.empty{margin:auto;text-align:center;color:var(--mute);max-width:320px}
+details.cfg{font-size:13px}
+details.cfg summary{cursor:pointer;color:var(--mute)}
+.scrim{display:none}
+@media(max-width:1100px){.cols{grid-template-columns:280px minmax(0,1fr)}.card{position:fixed;top:0;right:0;bottom:0;width:min(360px,92vw);z-index:5;transform:translateX(105%);transition:transform .2s;padding-top:calc(16px + env(safe-area-inset-top,0px));box-shadow:-8px 0 24px rgb(0 0 0/.2)}.app.card-open .card{transform:none}.app.card-open .scrim{display:block;position:fixed;inset:0;background:rgb(0 0 0/.3);z-index:4}#cardbtn{display:inline-block}}
+@media(max-width:700px){.cols{grid-template-columns:minmax(0,1fr)}.chat{display:none}.app.in-chat .list{display:none}.app.in-chat .chat{display:grid}#back{display:inline-block}.seg{margin-left:0}.top h1{font-size:19px}.b{max-width:88%}.app.in-chat .top{display:none}.sug p{max-height:6.2em;overflow:auto}.sug .note{display:none}textarea{min-height:52px}.dock{gap:8px;padding-top:10px}.dock .row button{min-height:38px;padding:6px 10px;font-size:14px}}
+@media(max-height:760px){.sug p{max-height:6.2em;overflow:auto}}
+@media(prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+
+<div class="app" id="app">
+ <header class="top">
+  <h1>Agenda de atendimento</h1>
+  <span class="demo">Protótipo · contatos fictícios · envio simulado</span>
+  <div class="seg" role="group" aria-label="Fase do Dr. Murilo">
+   <button id="ph-pre" aria-pressed="true">Antes do RQE</button><button id="ph-pos" aria-pressed="false">Depois do RQE</button>
+  </div>
+ </header>
+ <div class="cols">
+  <aside class="list" aria-label="Contatos">
+   <div class="lhead">
+    <input id="q" type="search" placeholder="Buscar contato" aria-label="Buscar contato">
+    <div class="chips" id="chips"></div>
+   </div>
+   <div class="contacts" id="contacts"></div>
+   <div class="lfoot">
+    <button id="add">Novo contato</button>
+    <button id="reset">Restaurar exemplo</button>
+    <details class="cfg"><summary>Dados do consultório</summary>
+     <label class="fl">Nome da secretária<input id="c-sec" placeholder="Laura"></label>
+     <label class="fl">CRM-RS<input id="c-crm" placeholder="00000"></label>
+     <label class="fl">RQE<input id="c-rqe" placeholder="após fev/2027"></label>
+     <label class="fl">Pix ou link de pagamento<input id="c-pay" placeholder="chave Pix"></label>
+     <label class="fl">E-mail<input id="c-mail" placeholder="contato@..."></label>
+    </details>
+   </div>
+  </aside>
+  <section class="chat" aria-label="Conversa">
+   <div class="chead">
+    <button id="back" aria-label="Voltar aos contatos">←</button>
+    <div class="av" id="h-av"></div>
+    <div><h2 id="h-name"></h2><small id="h-sub"></small></div>
+    <span class="sp"></span>
+    <button id="cardbtn">Ficha</button>
+   </div>
+   <div class="msgs" id="msgs"></div>
+   <div class="dock">
+    <div class="sug" id="sug"></div>
+    <textarea id="reply" placeholder="Resposta da secretária" aria-label="Resposta da secretária"></textarea>
+    <div class="warn" id="fillwarn" hidden></div>
+    <div class="row">
+     <button class="pri" id="send">Enviar (simulado)</button>
+     <button id="incoming">Simular mensagem do paciente</button>
+     <span class="who grow" id="status"></span>
+    </div>
+   </div>
+  </section>
+  <aside class="card" id="card" aria-label="Ficha administrativa"></aside>
+  <div class="scrim" id="scrim"></div>
+ </div>
+</div>
+
+<script>
+{
+const CEN = [{"id": "ideia-de-suicidio-ou-autolesao", "grupo": "Urgência", "titulo": "Ideia de suicídio ou autolesão", "urgente": true, "resposta": "[nome], obrigada por me contar. O que você está sentindo é importante e você não precisa passar por isso sozinho(a). Se você está em perigo agora, ligue 192 (SAMU) ou vá à emergência mais próxima. Você também pode falar a qualquer hora com o CVV pelo 188 (gratuito) ou pelo chat em cvv.org.br. Tem alguém perto de você agora que possa ficar junto?", "dica": "Avisar o Dr. Murilo imediatamente. Não encerrar a conversa."}, {"id": "crise-de-ansiedade-ou-panico", "grupo": "Urgência", "titulo": "Crise de ansiedade ou pânico", "urgente": true, "resposta": "[nome], estou aqui. Se a falta de ar ou a dor no peito estiverem fortes ou diferentes do habitual, procure a emergência ou ligue 192. Se for uma crise que você já conhece, tente respirar devagar: inspire contando até 4, segure 2, solte contando até 6. Vou avisar o Dr. Murilo agora. Você está em segurança neste momento?"}, {"id": "reacao-forte-ao-remedio-ou-dose-a-mais", "grupo": "Urgência", "titulo": "Reação forte ao remédio ou dose a mais", "urgente": true, "resposta": "[nome], obrigada por avisar. Se houver falta de ar, desmaio, convulsão, confusão ou se tomou mais remédio do que o prescrito, vá à emergência ou ligue 192 agora. Também há o CIATox (0800 722 6001). Vou avisar o Dr. Murilo imediatamente."}, {"id": "familiar-preocupado", "grupo": "Urgência", "titulo": "Familiar preocupado", "urgente": true, "resposta": "Entendo sua preocupação, [nome]. Se a pessoa estiver em risco agora, ligue 192 ou leve-a à emergência. O CVV (188) também orienta familiares. Por sigilo, não posso confirmar se alguém é paciente, mas posso levar seu recado ao Dr. Murilo. Quer deixar seu contato?"}, {"id": "violencia-ou-perigo", "grupo": "Urgência", "titulo": "Violência ou perigo", "urgente": true, "resposta": "[nome], obrigada por confiar isso a mim. Se você estiver em perigo agora, ligue 190. Em violência contra a mulher, o 180 orienta 24h. Vou avisar o Dr. Murilo agora para ele te orientar."}, {"id": "quero-marcar-uma-consulta", "grupo": "Agendamento", "titulo": "Quero marcar uma consulta", "urgente": false, "resposta": "Oi, [nome]! Que bom que você escreveu 🙂 Sou a [secretaria], secretária do Dr. Murilo. Os atendimentos são por vídeo, então você pode fazer de casa. Para eu te mostrar os melhores horários: você prefere à noite ou aos sábados de manhã?"}, {"id": "quanto-custa", "grupo": "Agendamento", "titulo": "Quanto custa?", "urgente": false, "resposta": "Oi, [nome]! A primeira consulta dura cerca de 50 minutos e é [preco1]. Nela o Dr. Murilo conversa com calma sobre o que você está vivendo e monta um plano com você. Os retornos são mais curtos, de 20 a 30 minutos, [precoR]. Quer que eu veja um horário que encaixe na sua rotina?"}, {"id": "como-funciona-online", "grupo": "Agendamento", "titulo": "Como funciona online?", "urgente": false, "resposta": "É bem simples, [nome]: no horário marcado você recebe um link de vídeo (funciona no celular ou no computador). Basta um lugar reservado e internet. A conversa é sigilosa, como no consultório. Se precisar de receita, ela é enviada digitalmente, com assinatura certificada. Quer marcar?"}, {"id": "contou-o-problema-em-detalhes", "grupo": "Agendamento", "titulo": "Contou o problema em detalhes", "urgente": false, "resposta": "[nome], obrigada por confiar e contar isso. Imagino que não esteja sendo fácil. Para cuidar bem do seu caso, o ideal é o Dr. Murilo conversar com você na consulta; por aqui eu cuido só da agenda, combinado? Tenho [dia] às [hora] ou [dia] às [hora]. Qual fica melhor?", "dica": "Se houver qualquer sinal de risco no relato, use o modelo de urgência."}, {"id": "confirmar-horario-escolhido", "grupo": "Agendamento", "titulo": "Confirmar horário escolhido", "urgente": false, "resposta": "Perfeito, [nome]! Reservei [dia], [data], às [hora]. Para confirmar, preciso de: nome completo, data de nascimento, CPF (para o recibo), e-mail e cidade. O pagamento é antecipado por [pagamento]; assim que cair, te envio o link da consulta e um lembrete na véspera."}, {"id": "quer-horario-mais-cedo", "grupo": "Agendamento", "titulo": "Quer horário mais cedo", "urgente": false, "resposta": "Entendo que você queira resolver logo, [nome]. O primeiro horário livre é [data]. Posso te colocar na lista de espera: se abrir algo antes, te aviso na hora. Quer?"}, {"id": "agenda-lotada", "grupo": "Agendamento", "titulo": "Agenda lotada", "urgente": false, "resposta": "[nome], neste momento a agenda está completa até [data]. Posso te colocar na lista de espera e te chamar assim que abrir vaga. Se for algo urgente, me diga, que te oriento sobre outros caminhos."}, {"id": "so-mandou-oi", "grupo": "Agendamento", "titulo": "Só mandou \"oi\"", "urgente": false, "resposta": "Oi! Aqui é a [secretaria], secretária do Dr. Murilo 🙂 Como posso te ajudar? Se for para marcar uma consulta, me conta se prefere horário à noite ou aos sábados."}, {"id": "ele-e-psiquiatra", "grupo": "Dúvidas", "titulo": "Ele é psiquiatra?", "urgente": false, "resposta": "[psiq]"}, {"id": "aceita-plano-convenio", "grupo": "Dúvidas", "titulo": "Aceita plano / convênio?", "urgente": false, "resposta": "Os atendimentos são particulares, [nome], mas emitimos recibo para você pedir reembolso ao seu plano; muitos planos devolvem parte do valor. Vale consultar sua operadora sobre a cobertura. Quer que eu reserve um horário enquanto você verifica?"}, {"id": "esta-caro-tem-desconto", "grupo": "Dúvidas", "titulo": "Está caro / tem desconto?", "urgente": false, "resposta": "Entendo, [nome], é um investimento e faz sentido pensar com calma. A primeira consulta é mais longa justamente para entender bem o seu caso, e os retornos são mais curtos e mais em conta ([precoR]). Também dá para pedir reembolso ao plano com o recibo. Se neste momento não couber no orçamento, posso te indicar serviços gratuitos de saúde mental (CAPS e ambulatórios universitários). Quer?", "dica": "Não oferecer desconto por pressão."}, {"id": "atende-crianca-adolescente", "grupo": "Dúvidas", "titulo": "Atende criança / adolescente?", "urgente": false, "resposta": "Obrigada por perguntar, [nome]. O Dr. Murilo atende adultos (a partir de 18 anos). Para crianças e adolescentes, o ideal é um psiquiatra da infância e adolescência. Posso te sugerir como procurar um?"}, {"id": "faz-terapia", "grupo": "Dúvidas", "titulo": "Faz terapia?", "urgente": false, "resposta": "O Dr. Murilo faz a consulta médica (avaliação, diagnóstico e tratamento, inclusive com remédios quando necessário). Ele pode orientar sobre psicoterapia e, se fizer sentido, indicar psicólogos de confiança. Quer marcar a avaliação?"}, {"id": "mora-em-outro-estado", "grupo": "Dúvidas", "titulo": "Mora em outro estado", "urgente": false, "resposta": "Que bom seu interesse, [nome]! Neste momento o Dr. Murilo atende pacientes do Rio Grande do Sul, por causa de regras de receitas de alguns medicamentos entre estados. Posso te colocar na lista para avisar quando abrir para o seu estado?"}, {"id": "atende-em-ingles-ou-espanhol", "grupo": "Dúvidas", "titulo": "Atende em inglês ou espanhol?", "urgente": false, "resposta": "Yes! / ¡Sí! O Dr. Murilo atende em português, inglês e espanhol. Em qual idioma você prefere seguir?"}, {"id": "ele-e-bom-tem-indicacao", "grupo": "Dúvidas", "titulo": "Ele é bom? Tem indicação?", "urgente": false, "resposta": "Entendo querer se sentir seguro(a), [nome]. Por sigilo, não compartilhamos informações de outros pacientes. Posso te contar como é a primeira consulta e a formação do Dr. Murilo (Medicina na UFRGS, pesquisa em ansiedade e skin picking). Se ao final da consulta você sentir que não é o melhor encaixe, tudo bem também."}, {"id": "atende-presencial", "grupo": "Dúvidas", "titulo": "Atende presencial?", "urgente": false, "resposta": "No momento, só por vídeo, [nome]; assim você não perde tempo com deslocamento. Se em algum caso for necessário um exame presencial, o Dr. Murilo orienta na consulta."}, {"id": "renovar-receita", "grupo": "Receitas", "titulo": "Renovar receita", "urgente": false, "resposta": "Claro, [nome]! A renovação depende de uma avaliação rápida do Dr. Murilo para ver se a dose ainda está adequada. Tenho retorno curto (20–25 min) em [dia] às [hora] ou [dia] às [hora]. Qual prefere? Se o remédio acaba antes disso, me avise a data que eu falo com ele."}, {"id": "receita-sem-consulta", "grupo": "Receitas", "titulo": "Receita sem consulta", "urgente": false, "resposta": "Entendo, [nome], seria mais prático mesmo. Mas por segurança e pelas regras médicas, toda receita precisa de avaliação; assim o Dr. Murilo confere se está tudo bem com você. Consigo um retorno curto ainda esta semana: [opções]."}, {"id": "atestado", "grupo": "Receitas", "titulo": "Atestado", "urgente": false, "resposta": "Posso pedir a declaração de comparecimento da sua consulta, [nome]. Atestados de afastamento dependem da avaliação do Dr. Murilo durante a consulta."}, {"id": "laudo-ou-relatorio", "grupo": "Receitas", "titulo": "Laudo ou relatório", "urgente": false, "resposta": "Laudos e relatórios são feitos pelo Dr. Murilo após avaliação e podem exigir uma consulta específica, com valor à parte. Me conta para qual finalidade é, sem detalhes de saúde, que eu verifico com ele."}, {"id": "farmacia-nao-aceitou-a-receita", "grupo": "Receitas", "titulo": "Farmácia não aceitou a receita", "urgente": false, "resposta": "Sinto muito pelo transtorno, [nome]. Pode me enviar uma foto da receita e o que a farmácia disse? Já passo ao Dr. Murilo para resolver o mais rápido possível."}, {"id": "pergunta-sobre-remedio", "grupo": "Delicados", "titulo": "Pergunta sobre remédio", "urgente": false, "resposta": "Ótima pergunta, [nome], e importante. Como envolve seu tratamento, vou levar ao Dr. Murilo para ele te responder com segurança. Não pare nem mude a dose por conta própria até ele te orientar, combinado?"}, {"id": "pede-diagnostico", "grupo": "Delicados", "titulo": "Pede diagnóstico", "urgente": false, "resposta": "Entendo a vontade de ter uma resposta, [nome]. O diagnóstico é feito na consulta, com calma, depois de ouvir toda a sua história; não dá para fazer por mensagem. Quer marcar a avaliação?"}, {"id": "paciente-do-ambulatorio-da-residencia", "grupo": "Delicados", "titulo": "Paciente do ambulatório da residência", "urgente": false, "resposta": "Obrigada pela confiança, [nome]. Quem está em acompanhamento no ambulatório do hospital continua o tratamento por lá, com a equipe do serviço; é a regra para garantir a continuidade do seu cuidado. Qualquer dúvida sobre o seu acompanhamento, fale com o ambulatório.", "dica": "Não agendar, não oferecer valor, não passar outro contato."}, {"id": "quer-falar-direto-com-o-medico", "grupo": "Delicados", "titulo": "Quer falar direto com o médico", "urgente": false, "resposta": "Entendo, [nome]. O Dr. Murilo responde mensagens de pacientes em acompanhamento pelo canal [canal] em [horário]. Me conta o assunto (sem detalhes de saúde, se preferir) que eu repasso a ele ainda hoje."}, {"id": "reclamacao", "grupo": "Delicados", "titulo": "Reclamação", "urgente": false, "resposta": "[nome], obrigada por me contar com sinceridade; sinto muito que sua experiência não tenha sido boa. Quero entender direito: o que aconteceu? Vou levar ao Dr. Murilo e te dou retorno até [prazo].", "dica": "Se o erro foi nosso, admita logo: \"Você tem razão, falhamos em...\""}, {"id": "mensagem-agressiva", "grupo": "Delicados", "titulo": "Mensagem agressiva", "urgente": false, "resposta": "[nome], percebo que você está muito chateado(a), e quero ajudar. Pode me contar o que aconteceu para eu resolver?", "dica": "Sem rebater. Se houver ameaça, registrar e avisar o médico."}, {"id": "elogio-ou-agradecimento", "grupo": "Delicados", "titulo": "Elogio ou agradecimento", "urgente": false, "resposta": "Que alegria ler isso, [nome]! Vou mostrar ao Dr. Murilo, ele vai ficar muito feliz. Obrigada por compartilhar."}, {"id": "terceiro-pede-informacao", "grupo": "Delicados", "titulo": "Terceiro pede informação", "urgente": false, "resposta": "Por sigilo, não confirmamos nem passamos informações sobre pacientes, [nome]. Se a pessoa quiser, ela mesma pode entrar em contato com a gente."}, {"id": "lembrete-na-vespera", "grupo": "Agenda e pagamento", "titulo": "Lembrete na véspera", "urgente": false, "resposta": "Oi, [nome]! Passando para lembrar da sua consulta amanhã, [dia], às [hora], por vídeo. O link: [link]. Se precisar remarcar, me avise até [hora] de hoje 🙂"}, {"id": "remarcar", "grupo": "Agenda e pagamento", "titulo": "Remarcar", "urgente": false, "resposta": "Sem problema, [nome]! Tenho [opção 1] ou [opção 2]. Qual fica melhor?"}, {"id": "faltou-a-consulta", "grupo": "Agenda e pagamento", "titulo": "Faltou à consulta", "urgente": false, "resposta": "Oi, [nome], sentimos sua falta hoje. Está tudo bem com você? Quando quiser, remarcamos: tenho [opções]."}, {"id": "atrasou", "grupo": "Agenda e pagamento", "titulo": "Atrasou", "urgente": false, "resposta": "Oi, [nome]! O Dr. Murilo está te aguardando no link. Conseguimos atender no tempo que resta até [hora]; se preferir, remarcamos sem problema."}, {"id": "pagamento-nao-caiu", "grupo": "Agenda e pagamento", "titulo": "Pagamento não caiu", "urgente": false, "resposta": "Oi, [nome]! Ainda não identifiquei o pagamento da consulta de [data]. Pode me enviar o comprovante quando puder? Se preferir, aqui está de novo: [pagamento]."}, {"id": "recibo-para-reembolso", "grupo": "Agenda e pagamento", "titulo": "Recibo para reembolso", "urgente": false, "resposta": "Claro, [nome]! Te envio o recibo em até [prazo] no e-mail que você cadastrou. Ele já vem com os dados que o plano pede (CRM, CPF, valor e data)."}, {"id": "aviso-de-reajuste", "grupo": "Agenda e pagamento", "titulo": "Aviso de reajuste", "urgente": false, "resposta": "Oi, [nome]! Tudo bem? A partir de [data], o retorno passa a R$ [valor]. Seu próximo retorno já marcado mantém o valor atual. Se isso dificultar a continuidade do seu tratamento, me avise para conversarmos sobre o intervalo das consultas."}, {"id": "nova-tabela-fim-da-residencia", "grupo": "Agenda e pagamento", "titulo": "Nova tabela (fim da residência)", "urgente": false, "resposta": "Oi, [nome]! Em março o Dr. Murilo conclui a residência e passa a atender como psiquiatra. Para quem já está em acompanhamento com ele, os valores atuais ficam até 31/05/2027. A partir de junho, o retorno passa a R$ 250, valor diferenciado para quem começou com ele. Qualquer dúvida, é só me chamar."}, {"id": "fora-do-horario-automatica", "grupo": "Rotina", "titulo": "Fora do horário (automática)", "urgente": false, "resposta": "Oi! Aqui é a [secretaria], do atendimento do Dr. Murilo. Nosso horário é seg–sex 8h–20h e sáb 8h–12h; respondo assim que voltar. Em caso de urgência, ligue 192 (SAMU) ou 188 (CVV, 24h), ou procure a emergência mais próxima."}, {"id": "nao-voltou-apos-a-1-consulta", "grupo": "Rotina", "titulo": "Não voltou após a 1ª consulta", "urgente": false, "resposta": "Oi, [nome]! Passando para saber como você está. O Dr. Murilo tinha sugerido um retorno em [prazo]; se quiser marcar, tenho [opções]. Se preferir esperar, tudo bem também; estamos por aqui.", "dica": "Uma mensagem só. Não insistir."}, {"id": "colega-indicou-paciente", "grupo": "Rotina", "titulo": "Colega indicou paciente", "urgente": false, "resposta": "Oi, Dr(a). [nome]! Muito obrigada pela indicação. Assim que o(a) paciente entrar em contato, priorizamos o agendamento. Com autorização do(a) paciente, o Dr. Murilo te dá um retorno."}, {"id": "imprensa-palestra-parceria", "grupo": "Rotina", "titulo": "Imprensa, palestra, parceria", "urgente": false, "resposta": "Obrigada pelo convite, [nome]! Vou repassar ao Dr. Murilo. Pode me enviar os detalhes (tema, data, formato) por e-mail em [email]?"}];
+const VERSAO = "1.0";
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; };
+const RISK = /suic|me matar|matar|morrer|sumir|n[ãa]o aguento|acabar com|tirar minha vida|me cortar|me machucar|overdose|tomei (todos|tudo|muitos|v[áa]rios)|despedi|adeus/i;
+const CLIN = /ansied|depress|p[âa]nico|toc\b|bipolar|esquizo|tdah|ins[ôo]nia|sertralina|escitalopram|fluoxetina|clonazepam|rivotril|quetiapina|\bmg\b|diagn[óo]st|sintoma|rem[ée]dio|medica/i;
+const COLORS = ["#2f6b57","#7a4e8a","#a35a2a","#2c5d8f","#8a6d1f","#5c6b2e","#8f3f5a","#3d6f73"];
+
+const SEED = () => ([
+ {id:"c1",nome:"Ana Paula R.",chamar:"Ana",cidade:"Porto Alegre/RS",tipo:"novo",tabela:"residencia",proxima:"",pagamento:"—",origem:"Site",pref:"Prefere fim de tarde",msgs:[
+  {d:"Hoje",t:"14:02",in:1,x:"Oi, boa tarde! Vi o site do Dr. Murilo. Quanto custa a consulta? Aceita Unimed?"}]},
+ {id:"c3",nome:"Juliana T.",chamar:"Ju",cidade:"Canoas/RS",tipo:"paciente",tabela:"residencia",proxima:"22/12 · 19h",pagamento:"Em dia",origem:"Indicação",pref:"Só mensagem de texto",msgs:[
+  {d:"Ontem",t:"10:15",in:0,x:"Oi, Ju! Lembrando da sua consulta dia 22/12 às 19h, por vídeo. Confirma?"},
+  {d:"Ontem",t:"10:40",in:1,x:"Confirmo sim"},
+  {d:"Hoje",t:"23:41",in:1,x:"Desculpa mandar isso aqui tão tarde. Não aguento mais, queria sumir."}]},
+ {id:"c2",nome:"Carlos M.",chamar:"Carlos",cidade:"Pelotas/RS",tipo:"paciente",tabela:"residencia",proxima:"17/12 · 19h",pagamento:"Em dia",origem:"Google",pref:"Noite",msgs:[
+  {d:"Seg",t:"09:00",in:0,x:"Bom dia, Carlos! Seu retorno ficou para quinta, 17/12, às 19h. Qualquer coisa é só chamar."},
+  {d:"Hoje",t:"12:30",in:1,x:"Oi! Vou ter que viajar na quinta. Dá pra passar pra semana que vem?"}]},
+ {id:"c4",nome:"Roberto S.",chamar:"Roberto",cidade:"Caxias do Sul/RS",tipo:"paciente",tabela:"residencia",proxima:"",pagamento:"Em dia",origem:"Site",pref:"",msgs:[
+  {d:"Hoje",t:"11:05",in:1,x:"Bom dia. Minha receita vence semana que vem. Consegue mandar outra sem precisar de consulta?"}]},
+ {id:"c5",nome:"Fernanda L.",chamar:"Fernanda",cidade:"Goiânia/GO",tipo:"novo",tabela:"residencia",proxima:"",pagamento:"—",origem:"Instagram",pref:"",msgs:[
+  {d:"Hoje",t:"10:20",in:1,x:"Olá! Moro em Goiânia. Ele atende online pra cá?"}]},
+ {id:"c6",nome:"Márcia V.",chamar:"Márcia",cidade:"Porto Alegre/RS",tipo:"novo",tabela:"residencia",proxima:"",pagamento:"—",origem:"Google",pref:"",msgs:[
+  {d:"Hoje",t:"09:47",in:1,x:"Oi, meu filho tem 13 anos. Ele atende adolescente?"}]},
+ {id:"c7",nome:"Paulo H.",chamar:"Paulo",cidade:"Porto Alegre/RS",tipo:"ambulatorio",tabela:"residencia",proxima:"",pagamento:"—",origem:"Ambulatório do hospital",pref:"",msgs:[
+  {d:"Hoje",t:"08:55",in:1,x:"Bom dia! Sou atendido pelo Dr. Murilo no ambulatório do hospital. Queria passar pro particular, tem horário?"}]},
+ {id:"c8",nome:"Lucas B.",chamar:"Lucas",cidade:"Santa Maria/RS",tipo:"paciente",tabela:"residencia",proxima:"15/12 · 18h",pagamento:"Pendente",origem:"Site",pref:"",msgs:[
+  {d:"Ontem",t:"18:10",in:0,x:"Oi, Lucas! Segue o Pix para a consulta de 15/12. Assim que cair te mando o recibo."},
+  {d:"Hoje",t:"08:30",in:1,x:"Fiz o Pix ontem à noite, chegou?"}]},
+ {id:"c9",nome:"Diego F.",chamar:"Diego",cidade:"Novo Hamburgo/RS",tipo:"novo",tabela:"residencia",proxima:"",pagamento:"—",origem:"Google",pref:"",msgs:[
+  {d:"Ontem",t:"20:02",in:1,x:"Quanto é a primeira consulta?"},
+  {d:"Ontem",t:"20:30",in:0,x:"Oi, Diego! A primeira consulta é de 50 minutos, por vídeo, e custa R$ 280. Quer que eu veja horários?"},
+  {d:"Hoje",t:"07:58",in:1,x:"Tá puxado pra mim esse mês. Faz por 200?"}]},
+ {id:"c10",nome:"Beatriz C.",chamar:"Bia",cidade:"Gravataí/RS",tipo:"paciente",tabela:"residencia",proxima:"05/01 · 18h30",pagamento:"Em dia",origem:"Indicação",pref:"Manhã",msgs:[
+  {d:"Ontem",t:"17:00",in:1,x:"Queria agradecer, a consulta de hoje foi muito boa!"},
+  {d:"Ontem",t:"17:20",in:0,x:"Que bom saber, Bia! Vou passar ao Dr. Murilo, ele vai gostar. Seu retorno está marcado para 05/01 às 18h30."}]}
+]);
+
+const MATCH = [
+ [m=>RISK.test(m),"ideia-de-suicidio-ou-autolesao"],
+ [(m,c)=>c.tipo==="ambulatorio"||/ambulat[óo]rio/i.test(m),"paciente-do-ambulatorio-da-residencia"],
+ [m=>/receita/i.test(m)&&/sem (precisar de )?consulta|sem consultar|s[óo] a receita/i.test(m),"receita-sem-consulta"],
+ [m=>/receita/i.test(m),"renovar-receita"],
+ [m=>/(filh[oa]|sobrinh|neto|neta|enteado).{0,30}\b(1[0-7]|[1-9])\s?anos|adolescente|crian[çc]a/i.test(m),"atende-crianca-adolescente"],
+ [(m,c)=>/moro em|outro estado|fora do rs|goi[âa]nia|bras[íi]lia|s[ãa]o paulo|santa catarina|florian|curitiba|rio de janeiro/i.test(m)||(c.cidade&&!/\/RS$/i.test(c.cidade)&&c.tipo==="novo"),"mora-em-outro-estado"],
+ [m=>/desconto|caro|puxado|faz por|mais barato|n[ãa]o consigo pagar/i.test(m),"esta-caro-tem-desconto"],
+ [m=>/pix|paguei|pagamento|comprovante|transfer/i.test(m),"pagamento-nao-caiu"],
+ [m=>/remarc|passar pr[ao]|trocar o hor|mudar o hor|viajar|n[ãa]o vou poder|desmarc/i.test(m),"remarcar"],
+ [m=>/quanto|valor|pre[çc]o|custa/i.test(m),"quanto-custa"],
+ [m=>/unimed|plano|conv[êe]nio|ipe\b|reembolso/i.test(m),"aceita-plano-convenio"],
+ [m=>/psiquiatra|especialista/i.test(m),"ele-e-psiquiatra"],
+ [m=>/atestado/i.test(m),"atestado"],
+ [m=>/laudo|relat[óo]rio/i.test(m),"laudo-ou-relatorio"],
+ [m=>/rem[ée]dio|dose|\bmg\b|tomar|efeito/i.test(m),"pergunta-sobre-remedio"],
+ [m=>/obrigad|agrade|foi muito bo/i.test(m),"elogio-ou-agradecimento"],
+ [m=>/^\s*(oi|ol[áa]|bom dia|boa tarde|boa noite)[!. ]*$/i.test(m),"so-mandou-oi"],
+ [m=>/marcar|agendar|consulta|hor[áa]rio/i.test(m),"quero-marcar-uma-consulta"]
+];
+
+let S = load(), cur = null, filt = "todos", phase = S.phase || "pre", ctl = null, gen = null;
+function load(){ try{ const s=JSON.parse(localStorage.getItem("agenda-proto-v1")); if(s&&Array.isArray(s.contacts)) return s; }catch(e){} return {contacts:SEED(),phase:"pre",cfg:{}}; }
+function save(){ S.phase=phase; try{ localStorage.setItem("agenda-proto-v1",JSON.stringify(S)); }catch(e){} }
+const cfgIds=["c-sec","c-crm","c-rqe","c-pay","c-mail"];
+cfgIds.forEach(i=>{ $(i).value=(S.cfg||{})[i]||""; $(i).oninput=()=>{ S.cfg=S.cfg||{}; S.cfg[i]=$(i).value; save(); suggest(); }; });
+const cfg = () => ({sec:$("c-sec").value.trim()||"[nome da secretária]",crm:$("c-crm").value.trim()||"[CRM]",rqe:$("c-rqe").value.trim()||"[RQE]",pay:$("c-pay").value.trim()||"[Pix]",mail:$("c-mail").value.trim()||"[e-mail]"});
+const contact = id => S.contacts.find(c=>c.id===id);
+const lastIn = c => { const m=c.msgs[c.msgs.length-1]; return m&&m.in?m:null; };
+const pendingCount = c => { let n=0; for(let i=c.msgs.length-1;i>=0&&c.msgs[i].in;i--) n++; return n; };
+const pendingText = c => { const a=[]; for(let i=c.msgs.length-1;i>=0&&c.msgs[i].in;i--) a.unshift(c.msgs[i].x); return a.join("\n"); };
+const isUrg = c => pendingCount(c)>0 && RISK.test(pendingText(c));
+const initials = n => n.split(/\s+/).map(w=>w[0]).slice(0,2).join("").toUpperCase();
+const colorOf = c => COLORS[[...c.id].reduce((a,ch)=>a+ch.charCodeAt(0),0)%COLORS.length];
+const TIPOS = {novo:"Novo contato",paciente:"Paciente",espera:"Lista de espera",ambulatorio:"Ambulatório da residência",encerrado:"Encerrado"};
+const prices = c => c.tabela==="nova" ? ["R$ 450","R$ 250 a R$ 350"] : ["R$ 280","R$ 180"];
+const psiq = () => phase==="pre"
+ ? `Ótima pergunta, [nome]. O Dr. Murilo é médico (CRM-RS ${cfg().crm}) e está concluindo a residência em Psiquiatria, com término em fevereiro de 2027. Ele atende saúde mental com foco em ansiedade, TOC, tricotilomania e skin picking. Quer que eu te conte como é a primeira consulta?`
+ : `Sim! O Dr. Murilo é psiquiatra (CRM-RS ${cfg().crm} · RQE ${cfg().rqe}). Ele atende adultos com foco em ansiedade, TOC, tricotilomania e skin picking. Quer marcar?`;
+const fill = (s,c) => { const k=cfg(), p=prices(c); return s.replace("[psiq]",psiq()).replaceAll("[nome]",c.chamar||c.nome.split(" ")[0]).replaceAll("[secretaria]",k.sec).replaceAll("[pagamento]",k.pay).replaceAll("[email]",k.mail).replaceAll("[preco1]",p[0]).replaceAll("[precoR]",p[1]); };
+function pick(c){ const m=pendingText(c); if(!m) return null; for(const [f,id] of MATCH){ if(f(m,c)){ const s=CEN.find(x=>x.id===id); if(s) return s; } } return null; }
+
+function renderChips(){
+ const box=$("chips"); box.textContent="";
+ const counts={todos:S.contacts.length,pendentes:S.contacts.filter(c=>pendingCount(c)).length,urgentes:S.contacts.filter(isUrg).length,novos:S.contacts.filter(c=>c.tipo==="novo").length,pacientes:S.contacts.filter(c=>c.tipo==="paciente").length};
+ [["todos","Todos"],["pendentes","Pendentes"],["urgentes","Urgentes"],["novos","Novos"],["pacientes","Pacientes"]].forEach(([k,l])=>{ const b=el("button",null,`${l} ${counts[k]}`); b.setAttribute("aria-pressed",filt===k); b.onclick=()=>{filt=k;renderList();}; box.append(b); });
+}
+function renderList(){
+ renderChips();
+ const q=$("q").value.trim().toLowerCase(), box=$("contacts"); box.textContent="";
+ const ord=c=>(isUrg(c)?2:0)+(pendingCount(c)?1:0);
+ let L=S.contacts.filter(c=>!q||c.nome.toLowerCase().includes(q)||(c.cidade||"").toLowerCase().includes(q));
+ if(filt==="pendentes") L=L.filter(c=>pendingCount(c)); if(filt==="urgentes") L=L.filter(isUrg); if(filt==="novos") L=L.filter(c=>c.tipo==="novo"); if(filt==="pacientes") L=L.filter(c=>c.tipo==="paciente");
+ L=L.map((c,i)=>[c,i]).sort((a,b)=>ord(b[0])-ord(a[0])||a[1]-b[1]).map(x=>x[0]);
+ if(!L.length){ box.append(el("p","empty","Nenhum contato neste filtro.")); return; }
+ L.forEach(c=>{
+  const b=el("button","ct"); b.setAttribute("aria-current",c.id===cur);
+  const av=el("span","av",initials(c.nome)); av.style.background=colorOf(c);
+  const last=c.msgs[c.msgs.length-1]||{};
+  b.append(av,el("b",null,c.nome),el("span","tm",last.t?`${last.d==="Hoje"?"":last.d+" "}${last.t}`:""),el("span","pv",(last.in?"":"Você: ")+(last.x||TIPOS[c.tipo])));
+  const n=pendingCount(c); if(n){ b.append(el("span","dot"+(isUrg(c)?" u":""),isUrg(c)?"!":String(n))); } else b.append(el("span"));
+  b.onclick=()=>openChat(c.id); box.append(b);
+ });
+}
+function openChat(id){ cur=id; $("app").classList.add("in-chat"); $("reply").value=""; $("status").textContent=""; if(ctl) ctl.abort(); gen=null; renderList(); renderChat(); renderCard(); suggest(); }
+function renderChat(){
+ const c=contact(cur), box=$("msgs"); box.textContent="";
+ if(!c){ $("h-name").textContent="Escolha um contato"; $("h-sub").textContent=""; $("h-av").style.visibility="hidden"; box.append(el("p","empty","Selecione uma conversa à esquerda. Os contatos são fictícios para testar o fluxo.")); return; }
+ $("h-av").style.visibility="visible"; $("h-av").textContent=initials(c.nome); $("h-av").style.background=colorOf(c);
+ $("h-name").textContent=c.nome; $("h-sub").textContent=`${TIPOS[c.tipo]} · ${c.cidade||"cidade não informada"}`;
+ let day=null;
+ c.msgs.forEach(m=>{ if(m.d!==day){ day=m.d; box.append(el("span","day",m.d)); } const b=el("div","b"+(m.in?"":" out")+(m.in&&RISK.test(m.x)?" risk":""),m.x); b.append(el("span","t",m.t)); box.append(b); });
+ box.scrollTop=box.scrollHeight;
+}
+function field(label,key,c,type){
+ const l=el("label","fl",label); let i;
+ if(type){ i=el("select"); Object.entries(type).forEach(([v,t])=>{ const o=el("option",null,t); o.value=v; i.append(o); }); i.value=c[key]||Object.keys(type)[0]; i.onchange=()=>{ c[key]=i.value; save(); renderList(); renderChat(); renderCard(); suggest(); }; }
+ else { i=el("input"); i.value=c[key]||""; i.oninput=()=>{ c[key]=i.value; save(); if(key==="nome"||key==="cidade"){ renderList(); $("h-name").textContent=c.nome; } checkClin(); suggest(); }; }
+ l.append(i); return l;
+}
+function checkClin(){ const c=contact(cur), w=$("clinwarn"); if(!c||!w) return; const hit=["pref","chamar","nome","origem"].some(k=>CLIN.test(c[k]||"")); w.hidden=!hit; }
+function renderCard(){
+ const c=contact(cur), box=$("card"); box.textContent="";
+ if(!c){ box.append(el("p","sub","A ficha do contato aparece aqui.")); return; }
+ box.append(el("h3",null,"Ficha administrativa"),el("p","sub","Só dados de agenda e pagamento. Nada clínico."));
+ if(isUrg(c)) box.append(el("div","flag red","Mensagem com sinal de risco. Responda primeiro com acolhimento e 192 / CVV 188 e avise o Dr. Murilo agora."));
+ if(c.tipo==="ambulatorio") box.append(el("div","flag amb","Paciente do ambulatório da residência: continua no hospital. Não agendar no particular nem passar valores."));
+ if(c.tipo==="novo"&&c.cidade&&!/\/RS$/i.test(c.cidade)) box.append(el("div","flag amb","Fora do RS: por enquanto só lista de espera."));
+ const cw=el("div","flag amb","Isto parece dado clínico. Ele vai no prontuário, não na agenda."); cw.id="clinwarn"; cw.hidden=true; box.append(cw);
+ box.append(field("Nome","nome",c),field("Como prefere ser chamado","chamar",c),field("Cidade/UF","cidade",c),field("Situação","tipo",c,TIPOS),
+  field("Tabela de preço","tabela",c,{residencia:"Fase residência (R$ 280 / R$ 180)",nova:"Tabela nova (R$ 450 / R$ 250–350)"}),
+  field("Próxima consulta","proxima",c),field("Pagamento","pagamento",c,{"—":"—","Em dia":"Em dia","Pendente":"Pendente","Recibo enviado":"Recibo enviado"}),
+  field("Como chegou","origem",c),field("Preferências de contato","pref",c));
+ const del=el("button",null,"Excluir contato"); del.onclick=()=>{ if(del.dataset.ok){ S.contacts=S.contacts.filter(x=>x.id!==c.id); cur=null; save(); $("app").classList.remove("in-chat","card-open"); renderList(); renderChat(); renderCard(); suggest(); } else { del.dataset.ok=1; del.textContent="Toque de novo para excluir"; } };
+ box.append(del,el("p","rule","Na versão real: sintomas, diagnóstico, remédios e o que foi dito na consulta ficam só no prontuário. A IA recebe a mensagem e esta ficha, e a secretária aprova antes de enviar."));
+ checkClin();
+}
+function holes(t){ const h=[...new Set(t.match(/\[[^\]]+\]/g)||[])]; const w=$("fillwarn"); w.hidden=!h.length; w.textContent=h.length?"Complete antes de enviar: "+h.join(", "):""; }
+function suggest(){
+ const c=contact(cur), box=$("sug"); box.textContent=""; box.className="sug";
+ if(!c){ box.append(el("p","who","As sugestões aparecem aqui.")); return; }
+ if(!pendingCount(c)){ box.append(el("p","who","Sem mensagem pendente nesta conversa.")); return; }
+ if(gen){ showGen(c,gen); return; }
+ const s=pick(c), urg=isUrg(c)||(s&&s.urgente);
+ if(urg) box.classList.add("urg");
+ const h=el("div","h"); if(urg) h.append(el("span","alert","Urgente"));
+ h.append(el("strong",null,s?s.titulo:"Sem modelo no roteiro"),el("span",null,s?`${s.grupo} · roteiro v${VERSAO}`:"Gere com o Claude ou escreva"));
+ box.append(h);
+ const txt=s?fill(s.resposta,c):"";
+ if(s){ box.append(el("p",null,txt)); if(s.dica) box.append(el("span","note",s.dica)); }
+ const r=el("div","row"); const use=el("button",null,"Usar este modelo"); use.disabled=!s; use.onclick=()=>{ $("reply").value=txt; holes(txt); $("reply").focus(); };
+ const g=el("button",null,"Gerar com o Claude"); g.onclick=()=>generate(c,g);
+ r.append(use,g); box.append(r);
+}
+function showGen(c,r){
+ const box=$("sug"); box.className="sug"+(r.urgente?" urg":"");
+ const h=el("div","h"); if(r.urgente) h.append(el("span","alert","Urgente")); h.append(el("strong",null,"Rascunho do Claude"),el("span",null,String(r.categoria||""))); box.append(h);
+ box.append(el("p",null,String(r.resposta||"")));
+ if(r.nota_interna) box.append(el("span","note","Nota interna: "+String(r.nota_interna)));
+ const row=el("div","row"); const use=el("button",null,"Usar rascunho"); use.onclick=()=>{ $("reply").value=String(r.resposta||""); holes($("reply").value); };
+ const back=el("button",null,"Ver modelo do roteiro"); back.onclick=()=>{ gen=null; suggest(); }; row.append(use,back); box.append(row);
+}
+let sampleFn=null;
+window.claude?.use?.("sample")?.then(s=>{ sampleFn=s||null; }).catch(()=>{});
+const rules = c => { const k=cfg(), ph=phase, p=prices(c); return `Você é a secretária do consultório online do Dr. Murilo Gandon Brandão. Escreva a próxima resposta que a secretária enviaria a este contato pelo WhatsApp.
+
+Identidade do médico: ${ph==="pre"?`médico (CRM-RS ${k.crm}), residente de Psiquiatria no último ano (conclusão em fev/2027). NUNCA diga "psiquiatra" ou "especialista" nesta fase.`:`psiquiatra (CRM-RS ${k.crm} · RQE ${k.rqe}).`} Atende adultos (18+), por vídeo, somente pacientes do Rio Grande do Sul. Foco: ansiedade, TOC, tricotilomania, skin picking.
+Secretária: ${k.sec}. Pagamento: ${k.pay}. E-mail: ${k.mail}. Atendimento particular, com recibo para reembolso do plano. Horário: seg–sex 8h–20h, sáb 8h–12h.
+
+Ficha administrativa do contato (não contém dados clínicos):
+- Como chamar: ${c.chamar||c.nome}
+- Situação: ${TIPOS[c.tipo]}
+- Cidade: ${c.cidade||"não informada"}
+- Valores para este contato: 1ª consulta ${p[0]}; retorno ${p[1]}
+- Próxima consulta: ${c.proxima||"nenhuma"}
+- Pagamento: ${c.pagamento||"—"}
+- Preferências: ${c.pref||"—"}
+
+Regras absolutas:
+1. Risco (suicídio, autolesão, "não aguento mais", querer sumir, overdose, violência, emergência física): primeiro acolher e orientar 192 (SAMU), emergência mais próxima ou CVV 188; perguntar se há alguém por perto; dizer que vai avisar o Dr. Murilo agora. urgente=true.
+2. Nunca opinar sobre sintomas, diagnóstico, remédios, doses ou efeitos. Não pedir detalhes clínicos.
+3. Não confirmar a terceiros quem é paciente.
+4. Sem promessa de resultado, sem pressão, sem falsa escassez, sem desconto para fechar. Se o preço não couber: reembolso do plano, CAPS ou ambulatórios universitários.
+5. Receitas, atestados e laudos só com consulta.
+6. Situação "Ambulatório da residência": continua no hospital; não agendar no particular, não passar valores.
+7. Fora do RS: só lista de espera. Menor de 18: sugerir psiquiatra da infância e adolescência.
+
+Técnicas (Dale Carnegie): usar o nome; acolher em uma frase; responder exatamente o que foi perguntado; reconhecer o sentimento ou a objeção; oferecer duas opções; não discutir; agradecer a confiança. Nunca pressionar alguém fragilizado.
+Formato: até 5 linhas de WhatsApp, no máximo um emoji, [colchetes] para dados a completar. Leve em conta o histórico abaixo para não repetir o que já foi dito.
+
+Responda SOMENTE com JSON: {"urgente": boolean, "categoria": "texto curto", "resposta": "mensagem pronta", "nota_interna": "orientação curta ou string vazia"}`; };
+async function generate(c,btn){
+ if(!sampleFn){ $("status").textContent="Geração com o Claude indisponível nesta visualização. Use o modelo do roteiro."; return; }
+ if(ctl) ctl.abort(); ctl=new AbortController(); btn.disabled=true; $("status").textContent="Gerando rascunho…";
+ const hist=c.msgs.slice(-8).map(m=>`${m.in?"Paciente":"Secretária"}: ${m.x}`).join("\n");
+ try{
+  const r=await sampleFn.json(rules(c)+"\n\nHistórico recente:\n\"\"\"\n"+hist.slice(0,4000)+"\n\"\"\"",{signal:ctl.signal,cache:false});
+  if(cur!==c.id) return;
+  if(RISK.test(pendingText(c))&&r) r.urgente=true;
+  gen=r||{resposta:"",categoria:"sem resposta"}; $("status").textContent=""; suggest();
+ }catch(e){
+  const code=e?.code; btn.disabled=false;
+  if(code==="cancelled") return;
+  if(["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].includes(code)){ sampleFn=null; $("status").textContent="Geração não permitida aqui. Use o modelo do roteiro."; }
+  else if(code==="rate_limited") $("status").textContent="Muitas gerações seguidas. Tente em instantes.";
+  else $("status").textContent="Não foi possível gerar agora. Use o modelo do roteiro.";
+ }
+}
+const now = () => { const d=new Date(); return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); };
+$("send").onclick=()=>{ const c=contact(cur), t=$("reply").value.trim(); if(!c||!t) return; if(/\[[^\]]+\]/.test(t)&&!$("send").dataset.ok){ $("send").dataset.ok=1; $("send").textContent="Enviar mesmo assim"; holes(t); return; } delete $("send").dataset.ok; $("send").textContent="Enviar (simulado)"; c.msgs.push({d:"Hoje",t:now(),in:0,x:t}); $("reply").value=""; $("fillwarn").hidden=true; gen=null; save(); renderList(); renderChat(); renderCard(); suggest(); $("status").textContent="Registrado na conversa. Nada foi enviado de verdade."; };
+$("reply").oninput=()=>{ holes($("reply").value); delete $("send").dataset.ok; $("send").textContent="Enviar (simulado)"; };
+$("incoming").onclick=()=>{ const c=contact(cur), t=$("reply").value.trim(); if(!c) return; if(!t){ $("status").textContent="Escreva no campo acima a mensagem do paciente e toque de novo."; $("reply").focus(); return; } c.msgs.push({d:"Hoje",t:now(),in:1,x:t}); $("reply").value=""; gen=null; save(); renderList(); renderChat(); renderCard(); suggest(); $("status").textContent="Mensagem de teste adicionada como se o paciente tivesse escrito."; };
+$("q").oninput=renderList;
+$("add").onclick=()=>{ const id="n"+Date.now(); S.contacts.unshift({id,nome:"Novo contato",chamar:"",cidade:"",tipo:"novo",tabela:phase==="pre"?"residencia":"nova",proxima:"",pagamento:"—",origem:"",pref:"",msgs:[]}); save(); filt="todos"; openChat(id); $("status").textContent="Preencha a ficha e use “Simular mensagem do paciente”."; };
+$("reset").onclick=()=>{ if(!$("reset").dataset.ok){ $("reset").dataset.ok=1; $("reset").textContent="Confirmar restauração"; return; } delete $("reset").dataset.ok; $("reset").textContent="Restaurar exemplo"; S.contacts=SEED(); cur=null; save(); $("app").classList.remove("in-chat"); renderList(); renderChat(); renderCard(); suggest(); };
+$("back").onclick=()=>{ $("app").classList.remove("in-chat"); };
+$("cardbtn").onclick=()=>$("app").classList.add("card-open");
+$("scrim").onclick=()=>$("app").classList.remove("card-open");
+const setPhase=p=>{ phase=p; $("ph-pre").setAttribute("aria-pressed",p==="pre"); $("ph-pos").setAttribute("aria-pressed",p==="pos"); save(); gen=null; suggest(); };
+$("ph-pre").onclick=()=>setPhase("pre"); $("ph-pos").onclick=()=>setPhase("pos");
+setPhase(phase);
+renderList();
+if(window.matchMedia("(min-width:701px)").matches){ const f=S.contacts.find(isUrg)||S.contacts[0]; if(f){ openChat(f.id); } else { renderChat(); renderCard(); suggest(); } } else { renderChat(); renderCard(); suggest(); }
+}
+</script>

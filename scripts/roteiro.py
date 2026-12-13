@@ -3,7 +3,7 @@
 
 Uso:
   python3 scripts/roteiro.py check                 # confere as regras em todas as respostas-modelo
-  python3 scripts/roteiro.py build                 # check + gera docs/central-atendimento.html e roteiro/ROTEIRO.md
+  python3 scripts/roteiro.py build                 # check + gera a central, a agenda de contatos e roteiro/ROTEIRO.md
   python3 scripts/roteiro.py versao "o que mudou"  # sobe a versão e registra no histórico
 
 Fonte única: roteiro/roteiro.json (respostas) e roteiro/casos-teste.json (testes).
@@ -19,6 +19,8 @@ ROTEIRO = ROOT / "roteiro" / "roteiro.json"
 CASOS = ROOT / "roteiro" / "casos-teste.json"
 TEMPLATE = ROOT / "roteiro" / "central.template.html"
 PAGINA = ROOT / "docs" / "central-atendimento.html"
+AGENDA_TPL = ROOT / "roteiro" / "agenda.template.html"
+AGENDA = ROOT / "docs" / "agenda-contatos.html"
 LEITURA = ROOT / "roteiro" / "ROTEIRO.md"
 
 # expressões regulares (palavra inteira) de publicidade enganosa ou captação abusiva
@@ -98,6 +100,9 @@ def gerar(rot, casos):
                 .replace("__CASOS__", js(casos))
                 .replace("__VERSAO__", rot["versao"]))
     PAGINA.write_text(html, encoding="utf-8")
+    agenda = AGENDA_TPL.read_text(encoding="utf-8")
+    agenda = agenda.replace("__CENARIOS__", js(rot["cenarios"])).replace("__VERSAO__", rot["versao"])
+    AGENDA.write_text(agenda, encoding="utf-8")
     linhas = [f"# Roteiro da secretária · versão {rot['versao']}", "",
               f"Atualizado em {rot['atualizado']}. Gerado de `roteiro/roteiro.json`; não edite este arquivo à mão.", ""]
     grupo = None
@@ -137,7 +142,7 @@ def main():
         sys.exit(1)
     if cmd == "build":
         gerar(rot, casos)
-        print(f"gerado: {PAGINA.relative_to(ROOT)} e {LEITURA.relative_to(ROOT)}")
+        print(f"gerado: {PAGINA.relative_to(ROOT)}, {AGENDA.relative_to(ROOT)} e {LEITURA.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

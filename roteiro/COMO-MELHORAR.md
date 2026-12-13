@@ -10,7 +10,8 @@ O roteiro mora num arquivo só: `roteiro/roteiro.json`. A página da central, o 
 | `roteiro/casos-teste.json` | Mensagens de teste e o que a resposta deve ou não conter | Claude; cada problema real vira um caso |
 | `roteiro/central.template.html` | Visual e lógica da página | Só quando mudar o layout |
 | `scripts/roteiro.py` | Verifica as regras e gera a página | — |
-| `docs/central-atendimento.html`, `roteiro/ROTEIRO.md` | Gerados; não editar à mão | — |
+| `roteiro/agenda.template.html` | Protótipo da agenda de contatos | Só quando mudar o layout |
+| `docs/central-atendimento.html`, `docs/agenda-contatos.html`, `roteiro/ROTEIRO.md` | Gerados; não editar à mão | — |
 
 ## O ciclo (uma rodada leva poucos minutos)
 
