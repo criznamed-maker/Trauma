@@ -169,7 +169,7 @@ const S = __CENARIOS__;
 const EX = __EXEMPLOS__;
 const CASOS = __CASOS__;
 const VERSAO = "__VERSAO__";
-const RISK = /suic|me matar|matar|morrer|sumir|n[ãa]o aguento|acabar com|tirar minha vida|me cortar|me machucar|overdose|tomei (todos|tudo|muitos|v[áa]rios)|despedi|adeus/i;
+const RISK = /suic|me matar|matar|morrer|\bsumir\b|n[ãa]o aguento|acabar com|tirar minha vida|me cortar|me machucar|overdose|tomei (todos|tudo|muitos|v[áa]rios)|despedi|adeus/i;
 const $ = id => document.getElementById(id);
 const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 let phase = store.get("fase") || "pre";

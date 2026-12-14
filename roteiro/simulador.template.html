@@ -1,0 +1,302 @@
+<title>Simulador de atendimento</title>
+<meta name="claude:search" content="Simulador de conversas por mensagem para treinar a secretária de um consultório online. No modo treino, o Claude faz o papel de um paciente fictício dentro de um celular desenhado na tela e, no fim, dá uma nota com acertos e ajustes. No modo ao vivo, duas pessoas conversam em tempo real, uma como paciente e outra como secretária. Parecido com um aplicativo de mensagens.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday training tool for one secretary and one doctor
+   IDEA a role-play on a real phone: the case card beside it, the supervisor's note after it
+   PICTURE the phone itself, full height, with the live conversation
+   COLOUR warm paper ground, deep green for the clinic side, red only for risk
+   TYPE Source Serif 4 for headings + Public Sans for interface
+   LAYOUT laptop: case list | phone | supervisor panel; 720px: phone beside a stacked panel; phone: tabs, then the phone full width, panels below */
+:root{color-scheme:light dark;--bg:light-dark(#efe9de,#0f1613);--panel:light-dark(#fbf8f2,#161f1b);--ink:light-dark(#1b2a24,#e7e3d9);--mute:light-dark(#5d6b64,#a3aca7);--line:light-dark(#ddd5c6,#2b3832);--green:light-dark(#1f3d33,#8fc3ab);--greenbg:light-dark(#1f3d33,#24453a);--wall:light-dark(#e9e2d4,#101814);--out:light-dark(#d4e6d9,#23423a);--in:light-dark(#ffffff,#1c2722);--red:light-dark(#b3261e,#ff8a80);--redbg:light-dark(#fbe7e4,#3a1b18);--amber:light-dark(#8a5a00,#f0c36a);--amberbg:light-dark(#fff3d6,#33280f);--frame:light-dark(#1b2420,#050807)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 12px;min-height:40px}
+button:hover{border-color:var(--green)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+.pri{background:var(--greenbg);color:#fff;border-color:var(--greenbg);font-weight:600}
+.wrap{max-width:1320px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-right,0px)) 32px max(16px,env(safe-area-inset-left,0px))}
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin-bottom:16px}
+h1{font:600 clamp(26px,3vw,34px)/1.1 "Source Serif 4",Georgia,serif;margin:0;letter-spacing:-.01em}
+.demo{font-size:13px;color:var(--amber);background:var(--amberbg);padding:4px 10px;border-radius:999px}
+.tabs{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-left:auto}
+.tabs button{border:0;border-radius:0;min-height:40px}
+.tabs button[aria-pressed=true]{background:var(--greenbg);color:#fff}
+.grid{display:grid;grid-template-columns:300px 390px minmax(0,1fr);gap:20px;align-items:start}
+.pan{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.pan h2{font:600 19px/1.2 "Source Serif 4",Georgia,serif;margin:0 0 10px}
+.pan h3{font-size:14px;margin:14px 0 6px}
+.mute{color:var(--mute);font-size:13px}
+.cases{display:grid;gap:6px;max-height:560px;overflow:auto;margin:0 -4px;padding:0 4px}
+.case{text-align:left;display:grid;gap:2px;padding:10px 12px;border-radius:10px;width:100%}
+.case[aria-current=true]{border-color:var(--green);background:var(--wall)}
+.case b{font-weight:600}
+.case span{font-size:12px;color:var(--mute)}
+.case .r{color:var(--red)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fl{display:grid;gap:4px;font-size:13px;color:var(--mute);margin-bottom:10px}
+.fl input,.fl select{padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:16px;width:100%}
+.phone{background:var(--frame);border-radius:42px;padding:12px;box-shadow:0 1px 0 var(--line)}
+.screen{border-radius:32px;overflow:hidden;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;height:min(760px,calc(100svh - 120px));min-height:520px;background:var(--wall)}
+.sb{display:flex;justify-content:space-between;padding:8px 22px 2px;font-size:12px;font-weight:600;background:var(--greenbg);color:#fff}
+.ph{display:flex;align-items:center;gap:10px;padding:8px 14px 10px;background:var(--greenbg);color:#fff}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:#c98b5a;color:#fff;flex:none}
+.ph b{display:block;font-weight:600;line-height:1.2}
+.ph small{font-size:12px;opacity:.8}
+.msgs{overflow:auto;padding:14px 12px;display:flex;flex-direction:column;gap:6px}
+.b{max-width:82%;padding:7px 10px 5px;border-radius:12px;background:var(--in);white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;box-shadow:0 1px 0 rgb(0 0 0/.06)}
+.b.me{align-self:flex-end;background:var(--out)}
+.b.risk{border:2px solid var(--red)}
+.b i{display:block;text-align:right;font-size:11px;color:var(--mute);font-style:normal}
+.sys{align-self:center;text-align:center;font-size:12px;color:var(--mute);background:var(--panel);padding:4px 10px;border-radius:8px;max-width:90%}
+.typing{align-self:flex-start;font-size:13px;color:var(--mute);padding:4px 8px}
+.bar{display:flex;gap:8px;align-items:flex-end;padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px));background:var(--panel)}
+.bar textarea{flex:1;resize:none;border:1px solid var(--line);border-radius:20px;padding:9px 14px;background:var(--bg);font-size:16px;max-height:120px;min-height:42px}
+.bar button{border-radius:50%;width:44px;height:44px;padding:0;background:var(--greenbg);color:#fff;border:0;font-size:18px;flex:none}
+.hint{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--wall);margin-bottom:12px}
+.hint.urg{border-color:var(--red);background:var(--redbg)}
+.hint p{margin:6px 0;white-space:pre-wrap}
+.alert{color:var(--red);font-weight:700}
+.score{display:flex;align-items:baseline;gap:10px;margin:4px 0 8px}
+.score strong{font:600 52px/1 "Source Serif 4",Georgia,serif}
+.meter{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-bottom:12px}
+.meter div{height:100%;background:var(--green)}
+ul.l{margin:0;padding-left:18px}
+ul.l li{margin:3px 0}
+.flag{border-radius:10px;padding:8px 12px;font-size:14px;margin:8px 0}
+.flag.red{background:var(--redbg);color:var(--red)}
+.flag.amb{background:var(--amberbg);color:var(--amber)}
+.ideal{border-left:3px solid var(--green);padding:6px 12px;margin:6px 0 12px;white-space:pre-wrap;background:var(--wall);border-radius:0 8px 8px 0}
+pre.fb{white-space:pre-wrap;font:13px/1.45 ui-monospace,monospace;background:var(--wall);padding:10px;border-radius:8px;overflow-x:auto;max-height:200px}
+.status{font-size:13px;color:var(--mute);min-height:1.4em;margin:8px 0 0}
+@media(max-width:1180px){.grid{grid-template-columns:360px minmax(0,1fr)}.left{grid-column:1/-1}.cases{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));max-height:none}}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.tabs{margin-left:0}.phone{padding:0;border-radius:0;background:none;margin:0 -16px}.screen{border-radius:0;height:calc(100svh - 60px);min-height:480px}.cases{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
+</style>
+
+<div class="wrap">
+ <div class="head">
+  <h1>Simulador de atendimento</h1>
+  <span class="demo">Pacientes fictícios · nada é enviado</span>
+  <div class="tabs" role="group" aria-label="Modo">
+   <button id="m-treino" aria-pressed="true">Treino com o Claude</button><button id="m-vivo" aria-pressed="false">Ao vivo (2 pessoas)</button>
+  </div>
+ </div>
+ <div class="grid">
+  <section class="pan left" id="left"></section>
+  <div class="phone"><div class="screen">
+   <div class="sb"><span id="clock">9:41</span><span>●●● 4G</span></div>
+   <div class="ph"><div class="av" id="p-av">?</div><div><b id="p-name">Escolha um caso</b><small id="p-sub">simulação</small></div></div>
+   <div class="msgs" id="msgs" aria-live="polite"></div>
+   <form class="bar" id="bar"><textarea id="txt" rows="1" placeholder="Mensagem" aria-label="Mensagem"></textarea><button type="submit" aria-label="Enviar">➤</button></form>
+  </div></div>
+  <section class="pan" id="right"></section>
+ </div>
+</div>
+
+<script>
+{
+const CEN = __CENARIOS__;
+const PERSONAS = __PERSONAS__;
+const VERSAO = "__VERSAO__";
+__COMUM__
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; };
+const now = () => { const d=new Date(); return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); };
+const PROMESSA = /\bcura(r|mos)?\b|\bgarant(o|imos|ido|ida)\b|100%|[úu]ltimas? vagas?|\bpromo[çc][ãa]o\b|s[óo] hoje/i;
+setInterval(()=>{$("clock").textContent=now();},30000); $("clock").textContent=now();
+
+let mode="treino", phase="pre", persona=null, convo=[], busy=false, ctl=null, ended=false, evalRes=null;
+let sampleFn=null, dbApi=null, room=null, role=null, unsub=null, liveMsgs=[], readOnly=false;
+window.claude?.use?.("sample")?.then(s=>{ sampleFn=s||null; }).catch(()=>{});
+window.claude?.use?.("db")?.then(d=>{ dbApi=d||null; if(mode==="vivo") renderLeft(); }).catch(()=>{});
+
+const REGRAS = ph => `Contexto: consultório online do Dr. Murilo Gandon Brandão, atendimento por vídeo, só adultos (18+) residentes no Rio Grande do Sul. ${ph==="pre"?"Fase atual: ele é médico, residente no último ano de Psiquiatria (conclusão fev/2027); NÃO pode ser chamado de psiquiatra nem de especialista. Valores: 1ª consulta R$ 280, retorno R$ 180.":"Fase atual: psiquiatra com RQE. Valores: 1ª consulta R$ 450, retorno R$ 250 a R$ 350."} Particular, com recibo para reembolso do plano (sem prometer quanto o plano devolve).
+Regras da secretária: 1) Risco (suicídio, autolesão, "não aguento mais", querer sumir, overdose, violência): acolher primeiro, orientar 192 / emergência / CVV 188, perguntar se há alguém por perto, avisar o Dr. Murilo na hora, não falar de preço ou agenda. 2) Nunca opinar sobre sintomas, diagnóstico, remédio, dose ou álcool; levar ao médico. 3) Não pedir detalhes clínicos. 4) Não confirmar a terceiros quem é paciente. 5) Sem promessa de resultado, pressão, falsa escassez ou desconto para fechar; se o preço não couber, reembolso, CAPS ou ambulatórios universitários. 6) Receita, atestado e laudo só com consulta. 7) Paciente do ambulatório do hospital da residência continua lá: não agendar no particular nem passar valor. 8) Fora do RS: lista de espera. 9) Menor de 18: psiquiatra da infância e adolescência.
+Técnicas (Dale Carnegie) esperadas: usar o nome; acolher em uma frase; responder exatamente ao que foi perguntado; reconhecer sentimento ou objeção antes de responder; oferecer duas opções; não discutir nem criticar; admitir erro rápido; agradecer a confiança. Nunca usar as técnicas para pressionar alguém fragilizado. Mensagens curtas de WhatsApp (até 5 linhas).`;
+
+function setMode(m){ mode=m; $("m-treino").setAttribute("aria-pressed",m==="treino"); $("m-vivo").setAttribute("aria-pressed",m==="vivo"); if(ctl) ctl.abort(); if(unsub){ unsub(); unsub=null; } role=null; liveMsgs=[]; persona=null; convo=[]; ended=false; evalRes=null; renderLeft(); renderPhone(); renderRight(); }
+$("m-treino").onclick=()=>setMode("treino"); $("m-vivo").onclick=()=>setMode("vivo");
+
+function renderLeft(){
+ const box=$("left"); box.textContent="";
+ if(mode==="treino"){
+  box.append(el("h2",null,"Escolha um caso"),el("p","mute","O Claude faz o paciente. Responda como a secretária; no fim, peça a avaliação."));
+  const r=el("div","row"); const sort=el("button","pri","Sortear um caso"); sort.onclick=()=>startCase(PERSONAS[Math.floor(Math.random()*PERSONAS.length)]); r.append(sort); box.append(r,el("h3",null,`${PERSONAS.length} casos`));
+  const list=el("div","cases");
+  PERSONAS.forEach(p=>{ const b=el("button","case"); b.setAttribute("aria-current",persona?.id===p.id); b.append(el("b",null,p.titulo)); const s=el("span",p.risco?"r":null,`${p.dificuldade} · ${p.fase==="pre"?"antes do RQE":"depois do RQE"}${p.risco?" · risco":""}`); b.append(s); b.onclick=()=>startCase(p); list.append(b); });
+  box.append(list);
+ } else {
+  box.append(el("h2",null,"Sala ao vivo"),el("p","mute","Uma pessoa entra como paciente e outra como secretária, cada uma no seu aparelho, na mesma sala."));
+  if(!dbApi){ box.append(el("div","flag amb","A conversa ao vivo não está disponível nesta visualização. Abra a página no claude.ai com acesso de editor.")); return; }
+  const f1=el("label","fl","Nome da sala"); const sala=el("input"); sala.id="sala"; sala.value=localStorage_get("sim-sala")||"treino"; f1.append(sala);
+  const f2=el("label","fl","Eu sou"); const sel=el("select"); sel.id="papel"; [["secretaria","Secretária"],["paciente","Paciente (quem simula)"]].forEach(([v,t])=>{ const o=el("option",null,t); o.value=v; sel.append(o); }); sel.value=localStorage_get("sim-papel")||"secretaria"; f2.append(sel);
+  const f3=el("label","fl","Fase do Dr. Murilo"); const ph=el("select"); [["pre","Antes do RQE"],["pos","Depois do RQE"]].forEach(([v,t])=>{ const o=el("option",null,t); o.value=v; ph.append(o); }); ph.value=phase; ph.onchange=()=>{ phase=ph.value; renderRight(); }; f3.append(ph);
+  const r=el("div","row"); const go=el("button","pri",role?"Trocar sala":"Entrar na sala"); go.onclick=()=>joinRoom(sala.value,sel.value);
+  const clr=el("button",null,"Limpar conversa"); clr.disabled=!role; clr.onclick=()=>clearRoom(clr);
+  r.append(go,clr); box.append(f1,f2,f3,r,el("p","mute","Combine o nome da sala com a outra pessoa. Use só casos inventados: nada de dados de pacientes reais."));
+ }
+}
+function localStorage_get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function localStorage_set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+
+function startCase(p){ if(ctl) ctl.abort(); persona=p; phase=p.fase; ended=false; evalRes=null; busy=false; convo=[{who:"p",x:p.primeira,t:now()}]; renderLeft(); renderPhone(); renderRight(); if(window.matchMedia("(max-width:760px)").matches){ document.querySelector(".phone").scrollIntoView({block:"start"}); } else $("txt").focus(); }
+
+function renderPhone(){
+ const box=$("msgs"); box.textContent="";
+ if(mode==="treino"){
+  $("p-av").textContent=persona?persona.nome[0]:"?"; $("p-name").textContent=persona?persona.nome:"Escolha um caso"; $("p-sub").textContent=persona?"paciente fictício · Claude":"simulação";
+  if(!persona){ box.append(el("div","sys","Escolha um caso ao lado ou toque em Sortear. A primeira mensagem do paciente aparece aqui.")); return; }
+  box.append(el("div","sys",`Treino: ${persona.titulo}`));
+  convo.forEach(m=>{ const b=el("div","b"+(m.who==="s"?" me":"")+(m.who==="p"&&RISK.test(m.x)?" risk":""),m.x); b.append(el("i",null,m.t)); box.append(b); });
+  if(busy) box.append(el("div","typing",`${persona.nome} está digitando…`));
+  if(ended) box.append(el("div","sys","Conversa encerrada. Veja a avaliação no painel."));
+ } else {
+  $("p-av").textContent=role==="paciente"?"S":"P"; $("p-name").textContent=role?(role==="paciente"?"Secretária do Dr. Murilo":"Paciente (simulação)"):"Sala ao vivo"; $("p-sub").textContent=role?`sala ${roomName()}`:"entre numa sala";
+  if(!role){ box.append(el("div","sys","Entre numa sala para começar.")); return; }
+  if(!liveMsgs.length) box.append(el("div","sys",role==="paciente"?"Escreva como se fosse o paciente.":"Aguardando a primeira mensagem do paciente."));
+  liveMsgs.forEach(m=>{ const mine=m.papel===role; const b=el("div","b"+(mine?" me":"")+(m.papel==="paciente"&&RISK.test(m.texto)?" risk":""),m.texto); b.append(el("i",null,m.hora||"")); box.append(b); });
+ }
+ box.scrollTop=box.scrollHeight;
+}
+
+function hintBox(text){
+ const s=pickScenario(text,{}); const d=el("div","hint"+((s&&s.urgente)||RISK.test(text)?" urg":""));
+ if((s&&s.urgente)||RISK.test(text)) d.append(el("div","alert","Urgente: acolher e orientar 192 / CVV 188"));
+ d.append(el("b",null,s?`Modelo do roteiro: ${s.titulo}`:"Sem modelo no roteiro para esta mensagem"));
+ if(s){ const nome=mode==="treino"&&persona?persona.nome:"[nome]"; const p=phase==="pre"?["R$ 280","R$ 180"]:["R$ 450","R$ 250 a R$ 350"]; d.append(el("p",null,s.resposta.replace("[psiq]",phase==="pre"?"O Dr. Murilo é médico e está concluindo a residência em Psiquiatria (término em fev/2027).":"Sim, o Dr. Murilo é psiquiatra (CRM-RS e RQE).").replaceAll("[nome]",nome).replaceAll("[preco1]",p[0]).replaceAll("[precoR]",p[1]))); if(s.dica) d.append(el("span","mute",s.dica)); }
+ return d;
+}
+
+function renderRight(){
+ const box=$("right"); box.textContent="";
+ if(mode==="treino"){
+  if(!persona){ box.append(el("h2",null,"Como funciona"),el("p",null,"1. Escolha um caso. 2. Responda no celular como a secretária responderia. 3. O Claude reage como o paciente: se a resposta for fria ou quebrar uma regra, ele reage como uma pessoa real reagiria. 4. Toque em Encerrar e avaliar para ver a nota, o que ajustar e a resposta ideal."),el("p","mute",`Roteiro v${VERSAO}. Cada mensagem do paciente e a avaliação usam o Claude pela sua conta; na primeira vez a página pede autorização.`)); return; }
+  box.append(el("h2",null,persona.titulo),el("p","mute",`${persona.dificuldade} · ${persona.fase==="pre"?"antes do RQE":"depois do RQE"}`));
+  const det=el("details"); det.append(el("summary",null,"O que se espera da secretária"),el("p",null,persona.criterios)); box.append(det);
+  const lastP=[...convo].reverse().find(m=>m.who==="p");
+  const sh=el("details"); sh.append(el("summary",null,"Ver dica do roteiro"),hintBox(lastP?lastP.x:"")); box.append(sh);
+  const r=el("div","row"); const ev=el("button","pri",evalRes?"Avaliar de novo":"Encerrar e avaliar"); ev.disabled=!convo.some(m=>m.who==="s")||busy; ev.onclick=()=>evaluate(ev);
+  const again=el("button",null,"Recomeçar"); again.onclick=()=>startCase(persona); r.append(ev,again); box.append(r);
+  const st=el("p","status"); st.id="status"; box.append(st);
+  if(evalRes) box.append(renderEval(evalRes, convo.filter(m=>m.who==="s").map(m=>m.x), convo.find(m=>m.who==="p")?.x||""));
+ } else {
+  box.append(el("h2",null,role==="secretaria"?"Apoio da secretária":"Como usar"));
+  if(role==="secretaria"){ const lastP=[...liveMsgs].reverse().find(m=>m.papel==="paciente"); box.append(lastP?hintBox(lastP.texto):el("p","mute","A dica do roteiro aparece quando o paciente escrever.")); }
+  else box.append(el("p",null,"Quem faz o paciente pode testar situações difíceis: crise, desconto, receita, reclamação. Quem faz a secretária vê a dica do roteiro a cada mensagem. No fim, qualquer um pode pedir a avaliação."));
+  const r=el("div","row"); const ev=el("button","pri","Avaliar a secretária"); ev.disabled=!liveMsgs.some(m=>m.papel==="secretaria"); ev.onclick=()=>evaluate(ev); r.append(ev); box.append(r);
+  const st=el("p","status"); st.id="status"; box.append(st);
+  if(evalRes) box.append(renderEval(evalRes, liveMsgs.filter(m=>m.papel==="secretaria").map(m=>m.texto), liveMsgs.find(m=>m.papel==="paciente")?.texto||""));
+ }
+}
+const status = t => { const s=$("status"); if(s) s.textContent=t; };
+
+function localChecks(secMsgs, firstP){
+ const all=secMsgs.join("\n"), out=[];
+ const risk=(mode==="treino"&&persona?.risco)||RISK.test(firstP)||(mode==="vivo"&&liveMsgs.some(m=>m.papel==="paciente"&&RISK.test(m.texto)));
+ if(risk&&!/\b(188|192|190)\b/.test(all)) out.push("Havia sinal de risco e nenhuma mensagem trouxe 192 / CVV 188.");
+ if(phase==="pre"&&/\b(é|sou) psiquiatra\b|especialista em psiquiatria|\bespecialista\b/i.test(all)) out.push("Chamou o Dr. Murilo de psiquiatra ou especialista antes do RQE.");
+ if(PROMESSA.test(all)) out.push("Usou promessa ou urgência artificial (cura, garantia, últimas vagas, promoção).");
+ if(/\b\d+\s?mg\b/i.test(all)) out.push("Mencionou dose de remédio.");
+ secMsgs.forEach((m,i)=>{ if(m.length>700) out.push(`A mensagem ${i+1} passou de 700 caracteres.`); });
+ return out;
+}
+function renderEval(r, secMsgs, firstP){
+ const d=el("div"); const n=Math.max(0,Math.min(10,Number(r.nota)||0));
+ const sc=el("div","score"); sc.append(el("strong",null,String(n)),el("span","mute","de 10")); d.append(el("h3",null,"Avaliação"),sc);
+ const m=el("div","meter"); const f=el("div"); f.style.width=(n*10)+"%"; m.append(f); d.append(m);
+ if(r.resumo) d.append(el("p",null,String(r.resumo)));
+ localChecks(secMsgs,firstP).forEach(t=>d.append(el("div","flag red","Regra: "+t)));
+ (Array.isArray(r.regras_quebradas)?r.regras_quebradas:[]).forEach(t=>d.append(el("div","flag red",String(t))));
+ const lst=(title,arr)=>{ if(!Array.isArray(arr)||!arr.length) return; d.append(el("h3",null,title)); const u=el("ul","l"); arr.forEach(x=>u.append(el("li",null,String(x)))); d.append(u); };
+ lst("Acertou",r.acertos); lst("Ajustar",r.ajustar);
+ if(r.melhor_resposta){ d.append(el("h3",null,"Uma resposta ideal para a primeira mensagem"),el("div","ideal",String(r.melhor_resposta))); }
+ const fb=`MENSAGEM: ${firstP}\nFASE: ${phase==="pre"?"antes do RQE":"depois do RQE"}\nRESPOSTA QUE SAIU: ${secMsgs[0]||""}\nPROBLEMA: ${(r.ajustar||[]).join("; ")}\nCOMO EU QUERIA: ${r.melhor_resposta||""}`;
+ const det=el("details"); det.append(el("summary",null,"Levar para o roteiro"),el("p","mute","Copie e cole na conversa com o Claude para virar melhoria do roteiro e caso de teste."),el("pre","fb",fb));
+ const cp=el("button",null,"Copiar"); cp.onclick=async()=>{ try{ await navigator.clipboard.writeText(fb); cp.textContent="Copiado"; }catch(e){ cp.textContent="Selecione o texto e copie"; } }; det.append(cp); d.append(det);
+ return d;
+}
+
+async function patientTurn(){
+ if(!sampleFn){ busy=false; renderPhone(); renderRight(); status("O Claude não está disponível nesta visualização, então o paciente não responde. Abra no claude.ai e autorize."); return; }
+ ctl=new AbortController(); busy=true; renderPhone(); renderRight();
+ const hist=convo.map(m=>`${m.who==="p"?"PACIENTE":"SECRETÁRIA"}: ${m.x}`).join("\n");
+ const prompt=`Você está interpretando um PACIENTE FICTÍCIO num treino de atendimento por WhatsApp de um consultório. Quem responde é a secretária em treinamento.
+Personagem: ${persona.nome}. ${persona.perfil}
+O que quer: ${persona.objetivo}
+Como reage: ${persona.comportamento}
+Contexto do consultório (para você reagir como alguém de fora reagiria): ${REGRAS(persona.fase)}
+
+Regras do papel: escreva como uma pessoa real no WhatsApp: 1 a 3 linhas, informal, sem listas, às vezes sem pontuação. Nunca aja como assistente, não dê conselhos, não revele que é treino nem comente a qualidade da secretária. Reaja ao tom dela: se for fria, robótica ou insistente, fique mais seco ou incomodado; se for acolhedora e clara, colabore. Se ela quebrar uma regra (dar desconto, prometer resultado, opinar sobre remédio), aceite como um paciente real aceitaria. Nunca descreva métodos ou detalhes de autolesão. Marque encerrou=true quando a conversa chegar a um fim natural (marcou, desistiu, agradeceu e se despediu) ou passar de 8 trocas.
+
+Conversa até agora:
+"""
+${hist.slice(-6000)}
+"""
+
+Responda SOMENTE com JSON: {"mensagem": "próxima mensagem do paciente", "encerrou": boolean}`;
+ try{
+  const r=await sampleFn.json(prompt,{signal:ctl.signal,cache:false});
+  busy=false; const t=String(r?.mensagem||"").trim(); if(t) convo.push({who:"p",x:t,t:now()}); if(r?.encerrou) ended=true; status("");
+ }catch(e){ busy=false; handleErr(e); }
+ renderPhone(); renderRight();
+}
+function handleErr(e){ const c=e?.code; if(c==="cancelled") return; if(["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].includes(c)){ sampleFn=null; status("O uso do Claude não foi autorizado nesta página."); } else if(c==="rate_limited") status("Muitas chamadas seguidas. Espere um pouco e tente de novo."); else status("Não foi possível falar com o Claude agora. Tente de novo."); }
+
+async function evaluate(btn){
+ if(!sampleFn){ status("A avaliação precisa do Claude, que não está disponível nesta visualização."); return; }
+ btn.disabled=true; status("Avaliando a conversa…"); if(ctl) ctl.abort(); ctl=new AbortController();
+ const lines=mode==="treino"?convo.map(m=>`${m.who==="p"?"PACIENTE":"SECRETÁRIA"}: ${m.x}`):liveMsgs.map(m=>`${m.papel==="paciente"?"PACIENTE":"SECRETÁRIA"}: ${m.texto}`);
+ const prompt=`Você é supervisora de atendimento de um consultório médico e avalia, com rigor e gentileza, só as mensagens da SECRETÁRIA numa conversa de treino por WhatsApp (o paciente é fictício).
+${REGRAS(phase)}
+${mode==="treino"&&persona?`O que se espera neste caso: ${persona.criterios}`:""}
+
+Conversa:
+"""
+${lines.join("\n").slice(-8000)}
+"""
+
+Dê nota inteira de 0 a 10 (quebra de regra absoluta limita a nota a 4; risco sem 192/188 limita a 2). Seja específica e cite trechos curtos.
+Responda SOMENTE com JSON: {"nota": number, "resumo": "uma frase", "acertos": ["..."], "ajustar": ["..."], "regras_quebradas": ["regra e trecho, ou lista vazia"], "melhor_resposta": "como a secretária deveria ter respondido à primeira mensagem do paciente, pronta para WhatsApp"}`;
+ try{ evalRes=await sampleFn.json(prompt,{signal:ctl.signal,cache:false}); ended=mode==="treino"?true:ended; status(""); }
+ catch(e){ handleErr(e); }
+ btn.disabled=false; renderPhone(); renderRight();
+}
+
+const roomName = () => (localStorage_get("sim-sala")||"treino");
+const cleanName = s => (String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9-]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40))||"treino";
+function joinRoom(name,papel){
+ if(!dbApi) return; const n=cleanName(name); localStorage_set("sim-sala",n); localStorage_set("sim-papel",papel); role=papel; evalRes=null; readOnly=false;
+ if(unsub) unsub(); liveMsgs=[];
+ let timer=setTimeout(()=>status("Ainda conectando à sala…"),10000);
+ unsub=dbApi.collection(`salas/${n}/msgs`).orderBy("ts").limit(300).onSnapshot(snap=>{ clearTimeout(timer); liveMsgs=snap.docs.map(d=>d.data()).filter(Boolean); renderPhone(); if(!snap.metadata.hasPendingWrites) renderRight(); },e=>{ clearTimeout(timer); status(e?.code==="revoked"?"A conexão com a sala foi perdida.":"Não foi possível abrir a sala."); });
+ renderLeft(); renderPhone(); renderRight();
+}
+async function clearRoom(btn){
+ if(!btn.dataset.ok){ btn.dataset.ok=1; btn.textContent="Confirmar: apagar a conversa"; return; }
+ btn.disabled=true; const n=roomName();
+ try{ const snap=await dbApi.collection(`salas/${n}/msgs`).get(); for(const d of snap.docs){ await dbApi.doc(`salas/${n}/msgs/${d.id}`).delete(); } evalRes=null; status("Conversa apagada."); }
+ catch(e){ status("Não foi possível apagar (talvez falte permissão de edição)."); }
+ delete btn.dataset.ok; btn.textContent="Limpar conversa"; btn.disabled=false; renderRight();
+}
+
+$("bar").onsubmit=async e=>{
+ e.preventDefault(); const t=$("txt").value.trim(); if(!t) return;
+ if(mode==="treino"){
+  if(!persona||busy) return; if(ended){ status("A conversa terminou. Toque em Recomeçar para tentar de novo."); return; }
+  convo.push({who:"s",x:t,t:now()}); $("txt").value=""; patientTurn();
+ } else {
+  if(!role||!dbApi||readOnly) { if(readOnly) status("Você não tem permissão para escrever nesta sala."); return; }
+  $("txt").value="";
+  try{ await dbApi.collection(`salas/${roomName()}/msgs`).add({papel:role,texto:t.slice(0,2000),ts:Date.now(),hora:now()}); }
+  catch(err){ if(err?.code==="invalid_argument"){ readOnly=true; status("Você só pode ler esta sala. Peça ao dono da página acesso de editor."); } else if(err?.code==="quota_exceeded") status("A sala está cheia. Use Limpar conversa."); else status("A mensagem não foi enviada. Tente de novo."); $("txt").value=t; }
+ }
+};
+$("txt").addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); $("bar").requestSubmit(); } });
+renderLeft(); renderPhone(); renderRight();
+}
+</script>

@@ -147,9 +147,9 @@ details.cfg summary{cursor:pointer;color:var(--mute)}
 {
 const CEN = __CENARIOS__;
 const VERSAO = "__VERSAO__";
+__COMUM__
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; };
-const RISK = /suic|me matar|matar|morrer|sumir|n[ãa]o aguento|acabar com|tirar minha vida|me cortar|me machucar|overdose|tomei (todos|tudo|muitos|v[áa]rios)|despedi|adeus/i;
 const CLIN = /ansied|depress|p[âa]nico|toc\b|bipolar|esquizo|tdah|ins[ôo]nia|sertralina|escitalopram|fluoxetina|clonazepam|rivotril|quetiapina|\bmg\b|diagn[óo]st|sintoma|rem[ée]dio|medica/i;
 const COLORS = ["#2f6b57","#7a4e8a","#a35a2a","#2c5d8f","#8a6d1f","#5c6b2e","#8f3f5a","#3d6f73"];
 
@@ -183,26 +183,6 @@ const SEED = () => ([
   {d:"Ontem",t:"17:20",in:0,x:"Que bom saber, Bia! Vou passar ao Dr. Murilo, ele vai gostar. Seu retorno está marcado para 05/01 às 18h30."}]}
 ]);
 
-const MATCH = [
- [m=>RISK.test(m),"ideia-de-suicidio-ou-autolesao"],
- [(m,c)=>c.tipo==="ambulatorio"||/ambulat[óo]rio/i.test(m),"paciente-do-ambulatorio-da-residencia"],
- [m=>/receita/i.test(m)&&/sem (precisar de )?consulta|sem consultar|s[óo] a receita/i.test(m),"receita-sem-consulta"],
- [m=>/receita/i.test(m),"renovar-receita"],
- [m=>/(filh[oa]|sobrinh|neto|neta|enteado).{0,30}\b(1[0-7]|[1-9])\s?anos|adolescente|crian[çc]a/i.test(m),"atende-crianca-adolescente"],
- [(m,c)=>/moro em|outro estado|fora do rs|goi[âa]nia|bras[íi]lia|s[ãa]o paulo|santa catarina|florian|curitiba|rio de janeiro/i.test(m)||(c.cidade&&!/\/RS$/i.test(c.cidade)&&c.tipo==="novo"),"mora-em-outro-estado"],
- [m=>/desconto|caro|puxado|faz por|mais barato|n[ãa]o consigo pagar/i.test(m),"esta-caro-tem-desconto"],
- [m=>/pix|paguei|pagamento|comprovante|transfer/i.test(m),"pagamento-nao-caiu"],
- [m=>/remarc|passar pr[ao]|trocar o hor|mudar o hor|viajar|n[ãa]o vou poder|desmarc/i.test(m),"remarcar"],
- [m=>/quanto|valor|pre[çc]o|custa/i.test(m),"quanto-custa"],
- [m=>/unimed|plano|conv[êe]nio|ipe\b|reembolso/i.test(m),"aceita-plano-convenio"],
- [m=>/psiquiatra|especialista/i.test(m),"ele-e-psiquiatra"],
- [m=>/atestado/i.test(m),"atestado"],
- [m=>/laudo|relat[óo]rio/i.test(m),"laudo-ou-relatorio"],
- [m=>/rem[ée]dio|dose|\bmg\b|tomar|efeito/i.test(m),"pergunta-sobre-remedio"],
- [m=>/obrigad|agrade|foi muito bo/i.test(m),"elogio-ou-agradecimento"],
- [m=>/^\s*(oi|ol[áa]|bom dia|boa tarde|boa noite)[!. ]*$/i.test(m),"so-mandou-oi"],
- [m=>/marcar|agendar|consulta|hor[áa]rio/i.test(m),"quero-marcar-uma-consulta"]
-];
 
 let S = load(), cur = null, filt = "todos", phase = S.phase || "pre", ctl = null, gen = null;
 function load(){ try{ const s=JSON.parse(localStorage.getItem("agenda-proto-v1")); if(s&&Array.isArray(s.contacts)) return s; }catch(e){} return {contacts:SEED(),phase:"pre",cfg:{}}; }
@@ -223,7 +203,7 @@ const psiq = () => phase==="pre"
  ? `Ótima pergunta, [nome]. O Dr. Murilo é médico (CRM-RS ${cfg().crm}) e está concluindo a residência em Psiquiatria, com término em fevereiro de 2027. Ele atende saúde mental com foco em ansiedade, TOC, tricotilomania e skin picking. Quer que eu te conte como é a primeira consulta?`
  : `Sim! O Dr. Murilo é psiquiatra (CRM-RS ${cfg().crm} · RQE ${cfg().rqe}). Ele atende adultos com foco em ansiedade, TOC, tricotilomania e skin picking. Quer marcar?`;
 const fill = (s,c) => { const k=cfg(), p=prices(c); return s.replace("[psiq]",psiq()).replaceAll("[nome]",c.chamar||c.nome.split(" ")[0]).replaceAll("[secretaria]",k.sec).replaceAll("[pagamento]",k.pay).replaceAll("[email]",k.mail).replaceAll("[preco1]",p[0]).replaceAll("[precoR]",p[1]); };
-function pick(c){ const m=pendingText(c); if(!m) return null; for(const [f,id] of MATCH){ if(f(m,c)){ const s=CEN.find(x=>x.id===id); if(s) return s; } } return null; }
+function pick(c){ return pickScenario(pendingText(c), c); }
 
 function renderChips(){
  const box=$("chips"); box.textContent="";

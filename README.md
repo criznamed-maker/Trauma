@@ -14,6 +14,7 @@ Kit para montar o consultório de psiquiatria on-line e chegar ao RQE (previsto 
 | [`docs/central-atendimento.md`](docs/central-atendimento.md) | Central de atendimento da secretária: regras, técnicas de Dale Carnegie, ~45 cenários com respostas-modelo (agendamento, preço, urgência, receitas, faltas, reclamações) e prompt para assistente virtual |
 | [`roteiro/COMO-MELHORAR.md`](roteiro/COMO-MELHORAR.md) | Roteiro versionado da secretária (`roteiro/roteiro.json`), casos de teste e `scripts/roteiro.py` (check/build/versao) que gera a página da central |
 | [`docs/agenda-contatos.html`](docs/agenda-contatos.html) | Protótipo da agenda de contatos da secretária (estilo WhatsApp, pacientes fictícios): ficha administrativa sem dados clínicos e sugestão de resposta a partir do roteiro |
+| [`docs/simulador-atendimento.html`](docs/simulador-atendimento.html) | Simulador de WhatsApp para treinar a secretária: o Claude faz pacientes fictícios (`roteiro/personas.json`) e avalia as respostas, ou duas pessoas conversam ao vivo |
 | [`site/`](site/) | Site estático: página inicial, lista de espera, 4 artigos educativos (`site/conteudos/`), política de privacidade, banner de cookies e conversão do Google Ads |
 
 ## Publicar o site

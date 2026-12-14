@@ -21,6 +21,10 @@ TEMPLATE = ROOT / "roteiro" / "central.template.html"
 PAGINA = ROOT / "docs" / "central-atendimento.html"
 AGENDA_TPL = ROOT / "roteiro" / "agenda.template.html"
 AGENDA = ROOT / "docs" / "agenda-contatos.html"
+SIM_TPL = ROOT / "roteiro" / "simulador.template.html"
+SIM = ROOT / "docs" / "simulador-atendimento.html"
+PERSONAS = ROOT / "roteiro" / "personas.json"
+COMUM = ROOT / "roteiro" / "comum.js"
 LEITURA = ROOT / "roteiro" / "ROTEIRO.md"
 
 # expressões regulares (palavra inteira) de publicidade enganosa ou captação abusiva
@@ -74,6 +78,22 @@ def verificar(rot, casos):
             erros.append(f"caso {t['id']}: fase deve ser pre ou pos")
         if not t.get("mensagem"):
             erros.append(f"caso {t['id']}: sem mensagem")
+    personas = json.loads(PERSONAS.read_text(encoding="utf-8"))
+    pids, cen = set(), {c["id"]: c for c in rot["cenarios"]}
+    for pe in personas:
+        pid = pe.get("id", "?")
+        if pid in pids:
+            erros.append(f"persona {pid}: id repetido")
+        pids.add(pid)
+        for k in ("titulo", "fase", "nome", "perfil", "objetivo", "comportamento", "primeira", "criterios", "dificuldade"):
+            if not pe.get(k):
+                erros.append(f"persona {pid}: falta o campo {k}")
+        if pe.get("fase") not in ("pre", "pos"):
+            erros.append(f"persona {pid}: fase deve ser pre ou pos")
+        if pe.get("cenario") and pe["cenario"] not in cen:
+            erros.append(f"persona {pid}: cenário {pe['cenario']} não existe no roteiro")
+        if pe.get("risco") and not cen.get(pe.get("cenario"), {}).get("urgente"):
+            avisos.append(f"persona {pid}: caso de risco ligado a cenário não urgente")
     return erros, avisos
 
 
@@ -101,8 +121,14 @@ def gerar(rot, casos):
                 .replace("__VERSAO__", rot["versao"]))
     PAGINA.write_text(html, encoding="utf-8")
     agenda = AGENDA_TPL.read_text(encoding="utf-8")
-    agenda = agenda.replace("__CENARIOS__", js(rot["cenarios"])).replace("__VERSAO__", rot["versao"])
+    comum = COMUM.read_text(encoding="utf-8")
+    agenda = agenda.replace("__COMUM__", comum).replace("__CENARIOS__", js(rot["cenarios"])).replace("__VERSAO__", rot["versao"])
     AGENDA.write_text(agenda, encoding="utf-8")
+    personas = json.loads(PERSONAS.read_text(encoding="utf-8"))
+    sim = SIM_TPL.read_text(encoding="utf-8")
+    sim = (sim.replace("__COMUM__", comum).replace("__CENARIOS__", js(rot["cenarios"]))
+              .replace("__PERSONAS__", js(personas)).replace("__VERSAO__", rot["versao"]))
+    SIM.write_text(sim, encoding="utf-8")
     linhas = [f"# Roteiro da secretária · versão {rot['versao']}", "",
               f"Atualizado em {rot['atualizado']}. Gerado de `roteiro/roteiro.json`; não edite este arquivo à mão.", ""]
     grupo = None
@@ -142,7 +168,7 @@ def main():
         sys.exit(1)
     if cmd == "build":
         gerar(rot, casos)
-        print(f"gerado: {PAGINA.relative_to(ROOT)}, {AGENDA.relative_to(ROOT)} e {LEITURA.relative_to(ROOT)}")
+        print(f"gerado: {PAGINA.relative_to(ROOT)}, {AGENDA.relative_to(ROOT)}, {SIM.relative_to(ROOT)} e {LEITURA.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

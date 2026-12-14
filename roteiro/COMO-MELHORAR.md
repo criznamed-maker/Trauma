@@ -11,7 +11,9 @@ O roteiro mora num arquivo só: `roteiro/roteiro.json`. A página da central, o 
 | `roteiro/central.template.html` | Visual e lógica da página | Só quando mudar o layout |
 | `scripts/roteiro.py` | Verifica as regras e gera a página | — |
 | `roteiro/agenda.template.html` | Protótipo da agenda de contatos | Só quando mudar o layout |
-| `docs/central-atendimento.html`, `docs/agenda-contatos.html`, `roteiro/ROTEIRO.md` | Gerados; não editar à mão | — |
+| `roteiro/simulador.template.html`, `roteiro/personas.json` | Simulador de treino e os pacientes fictícios que o Claude interpreta | Claude; cada situação difícil real pode virar uma persona |
+| `roteiro/comum.js` | Detecção de risco e de assunto usada pela agenda e pelo simulador | Claude |
+| `docs/central-atendimento.html`, `docs/agenda-contatos.html`, `docs/simulador-atendimento.html`, `roteiro/ROTEIRO.md` | Gerados; não editar à mão | — |
 
 ## O ciclo (uma rodada leva poucos minutos)
 
@@ -53,6 +55,10 @@ O roteiro mora num arquivo só: `roteiro/roteiro.json`. A página da central, o 
 - Nada de dados de saúde de paciente em ferramenta de anúncio.
 
 As técnicas de Carnegie (nome, interesse genuíno, deixar a pessoa falar, dar a ideia como dela) servem para acolher, nunca para pressionar quem está fragilizado.
+
+## Treino com o simulador
+
+No simulador, depois da avaliação, abra "Levar para o roteiro" e copie o bloco: ele já vem no formato acima. Cole na conversa comigo para virar melhoria do roteiro e caso de teste.
 
 ## Dica: as melhores fontes de melhoria
 
